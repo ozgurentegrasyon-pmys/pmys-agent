@@ -1,0 +1,1 @@
+["build-essential", "cmake", "ninja-build", "pkg-config", "libopenblas-dev", "python3-dev"]

@@ -1,0 +1,19 @@
+[Unit]
+Description=PMYS unified agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/pmys-agent
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/pmys-agent/.venv/bin/python -m pmys_agent run --config /etc/pmys-agent/config.json
+Restart=always
+RestartSec=10
+TimeoutStopSec=120
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

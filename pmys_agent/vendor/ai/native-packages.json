@@ -1,0 +1,10 @@
+[
+  "smartmontools",
+  "tcpdump",
+  "inotify-tools",
+  "iproute2",
+  "procps",
+  "util-linux",
+  "kmod",
+  "xprintidle"
+]

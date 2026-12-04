@@ -31,3 +31,15 @@ class TurkishNameDetectionTests(unittest.TestCase):
         self.assertTrue(self.analyze("Ayşe Yılmaz katıldı.", ["Ayşe"]))
         self.assertTrue(self.analyze("Ali Can Demir konuştu.", ["Ali Can Demir"]))
         self.assertFalse(self.analyze("İsim: Çağla", module=2))
+
+
+    def test_single_person_in_a_sentence_does_not_require_a_capitalized_neighbor(self):
+        for text, name in (("Alice signed the form.", "Alice"), ("Dün değil, Ayşe geldi.", "Ayşe")):
+            with self.subTest(text=text):
+                found, = self.analyze(text, [name])
+                self.assertEqual(text[found["start"]:found["end"]], name)
+                self.assertEqual(found["value"], "[GİZLENMİŞ VERİ]")
+        label_text = "İlgili kişi: mehmet öz"
+        field, = self.analyze(label_text, ["İlgili"])
+        self.assertEqual(label_text[field["start"]:field["end"]], "mehmet öz")
+        self.assertEqual(self.analyze("İlgili kişi: bilgi yok.", ["İlgili"]), [])

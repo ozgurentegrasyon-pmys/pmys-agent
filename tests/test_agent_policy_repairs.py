@@ -1,9 +1,11 @@
+from contextlib import ExitStack
 from importlib import import_module
 from pathlib import Path
+import subprocess
 import sys
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / "agent" if (root / "agent").is_dir() else root))
@@ -33,6 +35,37 @@ class PolicyRepairsTests(unittest.TestCase):
         with patch.object(laps_worker, "_run", return_value=SimpleNamespace(returncode=0)) as tool:
             laps_worker.set_password_age("fixture", 7, False)
             tool.assert_called_once_with(["chage", "-M", "-1", "fixture"])
+
+    def test_default_laps_account_requires_sudo_before_mutations(self):
+        policy = import_module("pmys_agent.plugins.policy")
+        native = import_module("pmys_agent.vendor.policy")
+        context = SimpleNamespace(data_dir=Path("/fixture"), server_url="https://fixture.invalid")
+        for granted in (False, True):
+            with self.subTest(granted=granted), ExitStack() as mocks:
+                worker = mocks.enter_context(patch.object(native, "laps_worker", autospec=True))
+                worker.generate_password.return_value = "fixture-only"
+                mocks.enter_context(patch("os.path.isfile", return_value=True))
+                sudo = mocks.enter_context(patch("subprocess.run"))
+                sudo.return_value.returncode = 0 if granted else 1
+                mocks.enter_context(patch("pmys_agent.local_access.approved_entries", return_value={"Administrator"}))
+                mocks.enter_context(patch.object(Path, "read_text", return_value="Administrator:x:1001:1001::/fixture:/bin/sh"))
+                mocks.enter_context(patch("pwd.getpwnam", return_value=SimpleNamespace(pw_uid=1001)))
+                worker.password_is_active.return_value = True
+                plugin = policy.Plugin(context)
+                if granted:
+                    result = plugin.execute("set_local_admin_password", {})
+                    self.assertTrue(result["success"])
+                    self.assertEqual(result["account"], "Administrator")
+                    worker.set_password.assert_called_once_with("Administrator", "fixture-only")
+                else:
+                    with self.assertRaisesRegex(ValueError, "yerel yönetici olarak tanımlanmalıdır"):
+                        plugin.execute("set_local_admin_password", {})
+                    self.assertEqual(worker.method_calls, [call.password_is_active("Administrator")])
+                sudo.assert_called_once_with(
+                    ["/usr/bin/sudo", "-n", "-l", "-U", "Administrator", "-u", "root", "--", "/usr/bin/sudo"],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    timeout=10, check=False,
+                )
 
     def test_xfce_mismatch_cannot_be_reported_as_success(self):
         def ignores_update(command):

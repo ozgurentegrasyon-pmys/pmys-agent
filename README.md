@@ -4,9 +4,11 @@ Pardus istemcisini PMYS paneline kaydeder. Atanan modüller cihaz kimliği, kayn
 
 ## Debian paketiyle kurulum
 
-Pardus 19 ve üzeri için amd64 paketi Python'u, modül kütüphanelerini ve spaCy dil modelini içerir. Tam modül desteği için SSE3 destekli işlemci gerekir. [Debian paketini indir](https://github.com/ozgurentegrasyon-pmys/pmys-agent/releases/download/v0.1.3-1/pmys-agent_0.1.3-1_amd64.deb)
+PMYS panelinde **İstemciler → Ajanı indir (.deb)** düğmesinden 0.1.3-1 paketini alabilirsiniz. Yaklaşık 115 MB olan paket Python’u, modül kütüphanelerini ve küçük spaCy dil modelini içerir. Çevrimdışı kurulum Pardus 19, 21, 23 ve 25 üzerinde sınanmıştır. Tam modül desteği için SSE3 destekli amd64 işlemci gerekir.
 
-Dosyanın bulunduğu dizinde kurun.
+GitHub’dan indirdiğiniz dosyayı doğrulamak için paketi ve SHA-256 dosyasını aynı dizine kaydedip `sha256sum -c pmys-agent_0.1.3-1_amd64.deb.sha256` çalıştırın. [Debian paketi](https://github.com/ozgurentegrasyon-pmys/pmys-agent/releases/download/v0.1.3-1/pmys-agent_0.1.3-1_amd64.deb) · [SHA-256 dosyası](https://github.com/ozgurentegrasyon-pmys/pmys-agent/releases/download/v0.1.3-1/pmys-agent_0.1.3-1_amd64.deb.sha256)
+
+İlk kurulumda aşağıdaki örnek adresi kendi panel adresinizle değiştirin.
 
 ```sh
 sudo dpkg -i ./pmys-agent_0.1.3-1_amd64.deb
@@ -45,7 +47,7 @@ Kurucu Python sanal ortamını ve `pmys-agent.service` birimini oluşturur. Kay�
 
 - **Dosya uyumluluğu.** Yerel yönetici `/etc/pmys-agent/scan-roots` dosyasına her satırda bir belge dizininin mutlak yolunu yazar. Varsayılan kapsam boştur. Ajan normal PDF, DOCX, ODT ve TXT belgelerini yerelde inceler. Panele dosya yolu ve bulgu türü/risk puanı gönderilir. Dosyaların içeriği, bulunan kişisel veriler ve üretilen serbest metin açıklamaları cihazda kalır.
 - **Parola döndürme.** `/etc/pmys-agent/laps-accounts` içinde yer alan mevcut etkileşimli hesaplar için kullanılabilir. Yeni parola cihazda üretilir, HTTPS üzerinden kayıtlı panele teslim edilir. Varsayılan `Administrator` hesabının istemcide sudo yetkisi olmalıdır. Her iki yerel izin dosyasının sahibi root olmalı; grup ve diğer kullanıcıların yazma izni olmamalıdır.
-- **Politikalar.** Desteklenen politika türleri `pmys_agent/vendor/policy/supported.json` içinde listelenir. Katalog SSH, PAM, oturum ekranı, zaman eşitleme, çekirdek, paket ve hizmet sertleştirmesini kapsar. Ajan yapılandırma alanlarını işletim sistemine aktarmadan önce türlerini ve izin verilen değerleri denetler. Ataması kaldırılan ayarlar yerel yönetici tarafından geri alınır. Desteklenmeyen politika isteği panelde hata olarak görünür.
+- **Politikalar.** Desteklenen politika türleri `pmys_agent/vendor/policy/supported.json` içinde listelenir. Katalog SSH, PAM, oturum ekranı, zaman eşitleme, çekirdek, paket ve hizmet sertleştirmesini kapsar. Ajan yapılandırma alanlarını işletim sistemine aktarmadan önce türlerini ve izin verilen değerleri denetler. Ekran koruyucu zaman aşımı ataması kaldırıldığında ajan kaydettiği önceki ayarı geri yükler. Diğer politikalarda geri alma işlemini yerel yönetici yapar. Desteklenmeyen politika isteği panelde hata olarak görünür.
 - **Yapay zekâ ve AEKS.** Sistem kaynakları, hizmet ve ağ sağlığı, yama durumu ve doğrulanmış duruş sorguları desteklenir. İzleme, komut geçmişini veya tuş vuruşlarını toplamaz. Ajan görevleri yerel uygulama listesindeki işlemlerle sınırlıdır.
 
 Kaynak PMYS projesinin `cserma` dağıtımından gelir. Proje kodu GNU GPL sürüm 3 ile sunulur. Tam lisans metni `LICENSE` dosyasındadır. Modüllerle gelen lisans bildirimleri `pmys_agent/vendor` altında korunmuştur.

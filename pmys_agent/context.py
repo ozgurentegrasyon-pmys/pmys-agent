@@ -28,7 +28,6 @@ class Context:
         self.cancel_event = cancel_event
         self.logger = logging.getLogger("pmys-agent")
         self.model_lock = threading.Lock()
-        self.verified = {}
 
     def request(self, method, path, json=None, timeout=30):
         return self.transport.request(method, path, json=json, timeout=timeout)
@@ -68,26 +67,16 @@ class Context:
         return ModelManifest.parse(slot, self.request("GET", "/api/agent/models/" + slot))
 
     @staticmethod
-    def file_identity(stat, digest):
-        return (stat.st_ino, stat.st_size, stat.st_ctime_ns, stat.st_mtime_ns, digest)
-
-    def valid_model_file(self, path, manifest):
+    def valid_model_file(path, manifest):
         if not path.is_file():
             return False
-        stat = path.stat()
-        identity = self.file_identity(stat, manifest.digest)
-        if manifest.size is not None and stat.st_size != manifest.size:
-            return False
-        if self.verified.get(path) == identity:
-            return True
         with path.open("rb") as stream:
+            if manifest.size is not None and os.fstat(stream.fileno()).st_size != manifest.size:
+                return False
             if stream.read(4) != b"GGUF":
                 return False
             stream.seek(0)
-            if hashlib.file_digest(stream, "sha256").hexdigest() != manifest.digest:
-                return False
-        self.verified[path] = identity
-        return True
+            return hashlib.file_digest(stream, "sha256").hexdigest() == manifest.digest
 
     def download_model(self, manifest, partial):
         url = manifest.url
@@ -163,8 +152,6 @@ class Context:
                     partial = path.with_suffix(".part")
                     self.download_model(manifest, partial)
                     partial.replace(path)
-                    self.verified.pop(partial, None)
             if not legacy.exists():
                 os.link(path, legacy)
-            self.verified[path] = self.file_identity(path.stat(), manifest.digest)
             return path

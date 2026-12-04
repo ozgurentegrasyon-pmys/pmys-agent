@@ -92,6 +92,20 @@ class PublicScopeTests(unittest.TestCase):
         ):
             list(self.plugin.enumerate_files({"path": "HOME"}))
 
+    def test_shortcuts_select_only_approved_folders_and_subtrees(self):
+        root = self.directory / "fixture"
+        archive = root / "Belgeler" / "arsiv"
+        desktop = root / "Desktop"
+        archive.mkdir(parents=True)
+        desktop.mkdir()
+        (root / "Downloads").symlink_to(self.directory)
+        self.assertEqual(list(self.plugin.paths("BELGELER", [root, archive])), [archive.parent])
+        self.assertEqual(list(self.plugin.paths("BELGELER", [archive])), [archive])
+        self.assertEqual(list(self.plugin.paths("MASAUSTU", [root])), [desktop])
+        for roots in ([root], [archive]):
+            with self.assertRaises(ValueError):
+                list(self.plugin.paths("INDIRILENLER", roots))
+
     def test_replaced_parent_is_rejected_at_descriptor_open(self):
         root = self.directory / "docs"
         parent = root / "folder"

@@ -276,16 +276,31 @@ class Plugin:
             "BELGELER": ("Documents", "Belgeler"),
             "INDIRILENLER": ("Downloads", "İndirilenler", "Indirilenler"),
         }
+        selected = set()
         for name in str(value).split(","):
             name = name.strip()
             if name in {"ALL", "HOME"}:
-                yield from roots
+                selected.update(roots)
             elif name in folders:
-                yield from (root for root in roots if root.name in folders[name])
+                matches = set()
+                for root in roots:
+                    if any(part in folders[name] for part in root.parts):
+                        matches.add(root)
+                    else:
+                        for leaf in folders[name]:
+                            path = root / leaf
+                            if self.allowed(path, roots) and path.is_dir():
+                                matches.add(path)
+                if not matches:
+                    raise ValueError("Seçilen konum için izinli bir tarama dizini bulunamadı.")
+                selected.update(matches)
             else:
                 path = Path(name)
                 if not self.allowed(path, roots):
                     raise ValueError("Dosya yolu yerel tarama kapsamının dışında.")
+                selected.add(path)
+        for path in sorted(selected):
+            if not any(parent in selected for parent in path.parents):
                 yield path
 
     def enumerate_files(self, payload):

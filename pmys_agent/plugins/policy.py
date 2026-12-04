@@ -24,6 +24,34 @@ def verify_admin_account(account):
     raise ValueError("Varsayılan LAPS hesabı istemcide yerel yönetici olarak tanımlanmalıdır.")
 
 
+def assignment_key(item):
+    name = item["policy_type__name"]
+    target = (
+        (item.get("parameters") or {}).get("directory")
+        if name == "check_shared_directory_permissions"
+        else None
+    )
+    return json.dumps(
+        [
+            name,
+            item.get("source", "client"),
+            item.get("username"),
+            item.get("id"),
+            target,
+        ],
+        ensure_ascii=False,
+    )
+
+
+def result_entry(item):
+    return {
+        "policy_type": item["policy_type__name"],
+        "policy_id": item.get("id"),
+        "username": item.get("username"),
+        "source": item.get("source", "client"),
+    }
+
+
 class Plugin:
     def __init__(self, context):
         self.context = context
@@ -56,27 +84,50 @@ class Plugin:
         from ..vendor.policy import policies
         from ..vendor.policy.validation import checked
 
+        from ..vendor.policy.xfce_timeout import TimeoutHistory
+
+        history = TimeoutHistory(self.context.data_dir)
         groups = payload.get("policies") or {}
         desired = list(groups.get("user", [])) + list(groups.get("client", []))
         previous = (
             json.loads(self.state_file.read_text()) if self.state_file.exists() else []
         )
-        desired_keys = {
-            (item["policy_type__name"], item.get("username")) for item in desired
-        }
+        saved_keys = {assignment_key(item) for item in previous}
+        for owner in history.assignments():
+            if owner not in saved_keys:
+                name, source, username, policy_id, _ = json.loads(owner)
+                previous.append(
+                    {
+                        "policy_type__name": name,
+                        "source": source,
+                        "username": username,
+                        "id": policy_id,
+                    }
+                )
+        desired_keys = {assignment_key(item) for item in desired}
         results = []
         retained = []
-        previous_by_key = {
-            (item["policy_type__name"], item.get("username")): item for item in previous
-        }
+        previous_by_key = {assignment_key(item): item for item in previous}
         for item in previous:
             name = item["policy_type__name"]
-            if (name, item.get("username")) in desired_keys:
+            key = assignment_key(item)
+            if key in desired_keys:
                 continue
+            entry = result_entry(item)
+            if name == "apply_screensaver_timeout":
+                try:
+                    restored = history.restore(key)
+                except Exception as error:
+                    restored = False, str(error)
+                if restored is not None:
+                    success, message = restored
+                    results.append({**entry, "success": success, "message": message})
+                    if not success:
+                        retained.append(item)
+                    continue
             results.append(
                 {
-                    "policy_type": name,
-                    "source": item.get("source", "client"),
+                    **entry,
                     "success": False,
                     "message": "Daha önce uygulanan politikanın geri alınması için yerel yöneticiye başvurun.",
                 }
@@ -85,32 +136,41 @@ class Plugin:
         for item in desired:
             name = item.get("policy_type__name", "")
             function = policies.SUPPORTED.get(name)
-            entry = {
-                "policy_type": name,
-                "username": item.get("username"),
-                "source": item.get("source", "client"),
-            }
+            key = assignment_key(item)
+            entry = result_entry(item)
             if function is None:
                 results.append(
                     {**entry, "success": False, "message": "Tanımsız politika tipi."}
                 )
+                if key in previous_by_key:
+                    retained.append(previous_by_key[key])
                 continue
             try:
                 parameters = checked(
                     name, item.get("username"), item.get("parameters", {})
                 )
-                success, message = function(item.get("username"), parameters)
+                if name == "apply_screensaver_timeout":
+                    success, message = function(
+                        item.get("username"),
+                        parameters,
+                        history,
+                        key,
+                        key in previous_by_key,
+                    )
+                else:
+                    success, message = function(item.get("username"), parameters)
                 results.append(
                     {**entry, "success": bool(success), "message": str(message)}
                 )
-                if success:
-                    retained.append(item)
-                elif (name, item.get("username")) in previous_by_key:
-                    retained.append(previous_by_key[(name, item.get("username"))])
             except Exception as error:
+                success = False
                 results.append({**entry, "success": False, "message": str(error)})
-                if (name, item.get("username")) in previous_by_key:
-                    retained.append(previous_by_key[(name, item.get("username"))])
+            if success:
+                retained.append(item)
+            elif key in previous_by_key:
+                retained.append(previous_by_key[key])
+            elif name == "apply_screensaver_timeout" and history.contains(key):
+                retained.append(item)
         self.context.data_dir.mkdir(parents=True, exist_ok=True)
         temporary = self.state_file.with_suffix(".tmp")
         temporary.write_text(json.dumps(retained, ensure_ascii=False), encoding="utf-8")

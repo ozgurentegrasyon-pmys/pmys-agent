@@ -109,14 +109,18 @@ def extract_text(path):
             return "\n".join((page.get_text() for page in document))
     if suffix == ".docx":
         from docx import Document
+        from docx.opc.constants import RELATIONSHIP_TYPE as RT
+        from docx.text.paragraph import Paragraph
 
         document = Document(io.BytesIO(data))
-        paragraphs = [paragraph.text for paragraph in document.paragraphs]
-        for table in document.tables:
-            paragraphs.extend(
-                (" ".join((cell.text for cell in row.cells)) for row in table.rows)
-            )
-        return "\n".join(paragraphs)
+        parts = [document.element.body]
+        parts.extend(
+            rel.target_part.element for rel in document.part.rels.values()
+            if not rel.is_external and rel.reltype in (RT.HEADER, RT.FOOTER)
+        )
+        return "\n".join(
+            Paragraph(node, None).text for part in parts for node in part.xpath(".//w:p")
+        )
     if suffix == ".odt":
         import zipfile
         from xml.etree import ElementTree

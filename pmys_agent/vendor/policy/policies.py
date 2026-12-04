@@ -15,9 +15,9 @@ from .controls import (
 )
 
 
-def screen_timeout(username, parameters):
+def screen_timeout(username, parameters, history=None, owner=None, previous=False):
     if get_desktop_env() == "xfce":
-        return apply_xfce_timeout(username, int(parameters.get("minute", 10)))
+        return apply_xfce_timeout(username, int(parameters.get("minute", 10)), history, owner, previous)
     if not username:
         from ..ai.utils import get_logged_in_user
 

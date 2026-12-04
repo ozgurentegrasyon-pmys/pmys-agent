@@ -111,6 +111,13 @@ class ModelContract(unittest.TestCase):
                 self.ctx.get_model(self.slot, self.spec)
         self.assertFalse(list(self.ctx.model_dir.glob("*.part")))
 
+    def test_cached_model_keeps_the_manifest_digest(self):
+        cached = self.data / "candidate.gguf"
+        cached.write_bytes(self.content)
+        self.assertTrue(self.ctx.valid_model_file(cached, self.spec))
+        cached.write_bytes(self.content[:-1] + b"X")
+        self.assertFalse(self.ctx.valid_model_file(cached, self.spec))
+
     def test_incorrect_content_range_cannot_append(self):
         middle = 40
         part = self.ctx.model_dir / (self.digest + ".part")

@@ -6,6 +6,24 @@ from datetime import datetime, timedelta, timezone
 import psutil
 
 
+def verify_admin_account(account):
+    import subprocess
+
+    sudo = "/usr/bin/sudo"
+    if os.path.isfile(sudo):
+        access = subprocess.run(
+            [sudo, "-n", "-l", "-U", account, "-u", "root", "--", sudo],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=10,
+            check=False,
+        )
+        if access.returncode == 0:
+            return
+    raise ValueError("Varsayılan LAPS hesabı istemcide yerel yönetici olarak tanımlanmalıdır.")
+
+
 class Plugin:
     def __init__(self, context):
         self.context = context
@@ -146,6 +164,8 @@ class Plugin:
             if rotation_days > 0
             else None
         )
+        if account == "Administrator":
+            verify_admin_account(account)
         password = native.generate_password(
             length,
             bool(policy.get("use_upper", True)),

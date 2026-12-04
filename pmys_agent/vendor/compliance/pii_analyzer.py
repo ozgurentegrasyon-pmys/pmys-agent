@@ -1,6 +1,40 @@
 import re
 
 
+NAME_FIELD = re.compile(
+    r"(?im)(?:^|[;|\t])[^\S\r\n]*(?:ad[ıi]?[^\S\r\n]*(?:ve[^\S\r\n]+)?soyad[ıi]?|isim[^\S\r\n]+soyisim|"
+    r"ilgili kişi|ad[ıi]?|isim|gönderen)[^\S\r\n]*[:=][^\S\r\n]*"
+    r"(?P<name>[^\r\n;|,.:=!?\t]{1,100})(?=[\r\n;|,.:!?\t]|$)"
+)
+NAME_WORD = re.compile(r"[^\W\d_]+(?:[-’'][^\W\d_]+)*")
+NON_NAME_WORDS = {
+    "başlığı", "bilgi", "bilinmiyor", "belirsiz", "bulunamadı", "bulunmuyor", "değil",
+    "dosya", "dosyası", "girilmedi", "içeriği", "kayıt", "metni", "örnek",
+    "rapor", "sade", "sütun", "test", "toplantı", "veri", "yok",
+}
+
+
+def name_words(value):
+    parts = value.split()
+    if not 1 <= len(parts) <= 4 or not all(NAME_WORD.fullmatch(p) for p in parts):
+        return []
+    if any(p.translate(str.maketrans("Iİ", "ıi")).lower() in NON_NAME_WORDS for p in parts):
+        return []
+    return parts
+
+
+def named_person(text, entity):
+    value = text[entity.start_char:entity.end_char]
+    parts = name_words(value)
+    if not parts or not all(p[0].isupper() for p in parts):
+        return False
+    if len(parts) >= 2 or (not text[:entity.start_char].strip() and not text[entity.end_char:].strip(" .!?\t\n\r")):
+        return True
+    after = re.match(r"[^\S\r\n]+([^\W\d_]+)", text[entity.end_char:])
+    before = re.search(r"([^\W\d_]+)[^\S\r\n]+$", text[:entity.start_char])
+    return any(m and m[1][0].isupper() and name_words(m[1]) for m in (before, after))
+
+
 class BasicPIIAnalyzer:
     def __init__(self):
         self.regex_patterns = {
@@ -103,9 +137,24 @@ class BasicPIIAnalyzer:
                         "score": base_score,
                     }
                 )
-        if self.spacy_nlp and module_code in [1, 3]:
+        name_spans = []
+        if module_code in (1, 3):
+            for field in NAME_FIELD.finditer(text[:50000]):
+                name = field["name"].strip()
+                if name_words(name):
+                    start = field.start("name") + len(field["name"]) - len(field["name"].lstrip())
+                    name_spans.append((start, start + len(name)))
+                    findings.append({
+                        "entity": "PERSON", "value": "[GİZLENMİŞ VERİ]", "start": start,
+                        "end": start + len(name), "method": "NAME_FIELD", "score": 0.85,
+                    })
+        if self.spacy_nlp and module_code in (1, 3):
             doc = self.spacy_nlp(text[:50000])
             for ent in doc.ents:
+                if ent.label_ == "PERSON" and not named_person(text, ent):
+                    continue
+                if any(start < ent.end_char and ent.start_char < end for start, end in name_spans):
+                    continue
                 if ent.label_ in ["PERSON", "GPE", "ORG"]:
                     findings.append(
                         {

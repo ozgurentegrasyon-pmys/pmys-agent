@@ -224,18 +224,17 @@ class PolicyCatalogTests(unittest.TestCase):
                 ["sysctl", "-w", "net.ipv4.tcp_syncookies=1"], check=True, timeout=10
             )
             self.assertIn("net.ipv4.tcp_syncookies = 1", save.call_args.args[1])
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory() as directory, patch("os.fchown") as owner:
             path = Path(directory) / "motd"
-            result = hardening.banner(path)(
-                None,
-                checked(
-                    "configure_message_of_the_day",
-                    None,
-                    {"banner_text": "Yetkili oturum."},
-                ),
-            )
-            self.assertTrue(result[0])
+            apply = hardening.banner(path)
+            params = checked("configure_message_of_the_day", None, {"banner_text": "Yetkili oturum."})
+            self.assertTrue(apply(None, params)[0])
             self.assertEqual(path.read_text(), "Yetkili oturum.\n")
+            path.chmod(0o666)
+            self.assertTrue(apply(None, params)[0])
+            self.assertEqual(path.stat().st_mode & 0o777, 0o644)
+            if os.geteuid() != 0:
+                self.assertEqual(owner.call_args.args[1:], (0, 0))
         self.assertEqual(
             checked(
                 "apply_chrony_authorized_timeserver",

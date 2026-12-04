@@ -1,8 +1,8 @@
 import os
-import subprocess
 
 
 from ..utils import run_command
+from ..pinning import check_package_pinning as check_package_pinning
 
 
 def audit_pending_updates(username, parameters):
@@ -38,51 +38,6 @@ def audit_pending_updates(username, parameters):
             )
     except Exception as e:
         return (False, f"Güncelleme denetimi sırasında genel hata: {e}")
-
-
-def check_package_pinning(username, parameters):
-    try:
-        package_name = parameters.get("package")
-        version = parameters.get("version")
-        if not package_name or not version:
-            return (False, "Paket adı veya sürüm belirtilmedi.")
-        success, output = run_command(["apt-cache", "policy", package_name])
-        if "1001" in output and version in output:
-            return (
-                True,
-                f"{package_name} paketi zaten {version} sürümüne sabitlenmiş.",
-            )
-        else:
-            return apply_package_pinning(parameters)
-    except Exception as e:
-        return (False, f"Hata: {str(e)}")
-
-
-def apply_package_pinning(parameters):
-    try:
-        package_name = parameters.get("package")
-        version = parameters.get("version")
-        if not package_name or not version:
-            return (False, "Paket adı veya sürüm belirtilmedi.")
-        pin_file = f"/etc/apt/preferences.d/{package_name}.pref"
-        with open(pin_file, "w") as f:
-            f.write(f"Package: {package_name}\n")
-            f.write(f"Pin: version {version}\n")
-            f.write("Pin-Priority: 1001\n")
-        subprocess.run(["apt-mark", "hold", package_name], check=True)
-        success, output = run_command(["apt-cache", "policy", package_name])
-        if "1001" in output and version in output:
-            return (
-                True,
-                f"{package_name} paketi {version} sürümüne sabitlendi ve güncellemesi engellendi.",
-            )
-        else:
-            return (
-                False,
-                f"{package_name} için pinleme başarısız. Elle kontrol ediniz.",
-            )
-    except Exception as e:
-        return (False, f"Hata: {str(e)}")
 
 
 def check_required_software(username, parameters):

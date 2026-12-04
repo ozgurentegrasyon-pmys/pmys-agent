@@ -1,19 +1,6 @@
 from ..ai.policies import auto_lock_screen
-
-
-def screen_timeout(username, parameters):
-    if not username:
-        from ..ai.utils import get_logged_in_user
-
-        username = get_logged_in_user()
-    return auto_lock_screen(username, {"time": parameters.get("minute", 10)})
-
-
-SUPPORTED = {
-    "apply_screensaver_timeout": screen_timeout,
-}
-
-
+from ..ai.utils import get_desktop_env
+from .xfce_timeout import apply_xfce_timeout
 from .controls import (
     hardening,
     apparmor,
@@ -26,6 +13,23 @@ from .controls import (
     time_synchronization,
     user_account,
 )
+
+
+def screen_timeout(username, parameters):
+    if get_desktop_env() == "xfce":
+        return apply_xfce_timeout(username, int(parameters.get("minute", 10)))
+    if not username:
+        from ..ai.utils import get_logged_in_user
+
+        username = get_logged_in_user()
+    return auto_lock_screen(username, {"time": parameters.get("minute", 10)})
+
+
+SUPPORTED = {
+    "apply_screensaver_timeout": screen_timeout,
+}
+
+
 
 SUPPORTED.update(
     {

@@ -77,6 +77,12 @@ def banner(filename):
         if not value:
             return False, "İleti metni gerekli."
         atomic_text(filename, value + "\n")
+        with os.fdopen(os.open(filename, os.O_RDONLY | os.O_NOFOLLOW), "rb") as handle:
+            metadata = os.fstat(handle.fileno())
+            if metadata.st_uid != 0 or metadata.st_gid != 0:
+                os.fchown(handle.fileno(), 0, 0)
+            if metadata.st_mode & 0o7777 != 0o644:
+                os.fchmod(handle.fileno(), 0o644)
         return True, "Oturum açma iletisi güncellendi."
 
     return apply

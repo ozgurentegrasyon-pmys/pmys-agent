@@ -32,10 +32,10 @@ def set_password(username: str, password: str):
 
 
 def set_password_age(username: str, rotation_days: int, enforce_max_age: bool):
-    if enforce_max_age and rotation_days and (rotation_days > 0):
-        result = _run(["chage", "-M", str(rotation_days), username])
-        if result.returncode:
-            raise RuntimeError("Password age policy could not be applied")
+    maximum = rotation_days if enforce_max_age and rotation_days > 0 else -1
+    result = _run(["chage", "-M", str(maximum), username])
+    if result.returncode:
+        raise RuntimeError("Yerel parola yaşı ayarlanamadı.")
 
 
 def generate_password(

@@ -251,8 +251,9 @@ def checked(name, username, parameters):
         elif key == "package":
             valid = isinstance(value, str) and value in PACKAGES
         elif key == "version":
-            valid = isinstance(value, str) and re.fullmatch(
-                r"[0-9][0-9a-zA-Z.+:~_-]{0,65}", value
+            valid = isinstance(value, str) and (
+                value == "installed-or-candidate"
+                or re.fullmatch(r"[0-9][0-9a-zA-Z.+:~_-]{0,65}", value)
             )
         elif key == "module_name":
             options = (

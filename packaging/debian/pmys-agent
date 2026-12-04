@@ -1,0 +1,7 @@
+#!/bin/sh
+bundle=/etc/ssl/certs/ca-certificates.crt
+[ -s "$bundle" ] || bundle=/opt/pmys-agent/runtime/cacert.pem
+SSL_CERT_FILE=${SSL_CERT_FILE:-$bundle}
+REQUESTS_CA_BUNDLE=${REQUESTS_CA_BUNDLE:-${CURL_CA_BUNDLE:-$SSL_CERT_FILE}}
+export SSL_CERT_FILE REQUESTS_CA_BUNDLE
+exec /opt/pmys-agent/runtime/bin/python3 -I -B -u -m pmys_agent "$@"

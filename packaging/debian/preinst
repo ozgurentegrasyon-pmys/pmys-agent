@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+case "$1" in install|upgrade) ;; *) exit 0 ;; esac
+
+state=/var/lib/pmys-agent-package
+unit=pmys-agent.service
+local=/etc/systemd/system/$unit
+umask 077
+mkdir -p "$state"
+
+if [ ! -f "$state/install" ]; then
+    mode=fresh
+    if [ "$1" = upgrade ] || [ -n "${2:-}" ] || [ -e "$local" ] || [ -L "$local" ] ||
+       [ -e "/run/systemd/system/$unit" ] || [ -L "/run/systemd/system/$unit" ] ||
+       [ -d "/etc/systemd/system/$unit.d" ] || [ -e "/lib/systemd/system/$unit" ] ||
+       [ -L "/etc/systemd/system/multi-user.target.wants/$unit" ]; then
+        mode=existing
+    fi
+    printf '%s\n' "$mode" > "$state/install.tmp"
+    mv -f "$state/install.tmp" "$state/install"
+fi

@@ -1,0 +1,86 @@
+#!/bin/sh
+set -eu
+
+state=/var/lib/pmys-agent-package
+unit=pmys-agent.service
+local=/etc/systemd/system/$unit
+vendor=/lib/systemd/system/$unit
+umask 077
+
+case "$1" in
+    abort-remove|abort-deconfigure)
+        if [ -f "$state/was-running" ] && [ -d /run/systemd/system ]; then
+            allowed=0
+            if [ -x /usr/sbin/policy-rc.d ]; then
+                /usr/sbin/policy-rc.d "$unit" start || allowed=$?
+            fi
+            case "$allowed" in
+                0|104)
+                    case "$(systemctl is-enabled "$unit" 2>/dev/null || :)" in
+                        masked|masked-runtime) ;;
+                        *) systemctl start "$unit" ;;
+                    esac ;;
+            esac
+        fi
+        rm -f "$state/was-running"
+        exit 0 ;;
+    abort-upgrade)
+        rm -f "$state/install"
+        exit 0 ;;
+    configure) ;;
+    *) exit 0 ;;
+esac
+
+mkdir -p "$state"
+for dir in /etc/pmys-agent /var/lib/pmys-agent; do
+    [ -d "$dir" ] || install -d -m 0700 "$dir"
+done
+
+if [ -f "$local" ] && [ ! -L "$local" ]; then
+    actual=$(sha256sum "$local")
+    if [ "${actual%% *}" = 47f8d79f16b0cfafa819313571d5b4cee0e3a5d8c796ab4925cb592da7fbd993 ]; then
+        cp -p "$local" "$state/legacy-unit.tmp"
+        mv -f "$state/legacy-unit.tmp" "$state/legacy-unit"
+        touch "$state/migrating"
+        tmpdir=$(mktemp -d /etc/systemd/system/.pmys-agent.XXXXXXXX)
+        trap 'rm -f "$tmpdir/unit"; rmdir "$tmpdir"' EXIT
+        ln -s "$vendor" "$tmpdir/unit"
+        mv -Tf "$tmpdir/unit" "$local"
+    fi
+fi
+
+deb-systemd-helper unmask "$unit" >/dev/null
+local_source=$(readlink -f "$local" 2>/dev/null || :)
+if [ -e "$local" ] || [ -L "$local" ]; then
+    if [ "$local_source" != "$(readlink -f "$vendor")" ]; then
+        case "$local_source" in
+            /dev/null) ;;
+            *) printf '%s\n' "PMYS için yerel servis tanımı korunuyor: $local" >&2 ;;
+        esac
+        rm -f "$state/install" "$state/migrating"
+        exit 0
+    fi
+fi
+
+mode=$(cat "$state/install" 2>/dev/null || printf existing)
+if [ "$mode" = fresh ]; then
+    deb-systemd-helper enable "$unit" >/dev/null
+else
+    deb-systemd-helper update-state "$unit" >/dev/null
+fi
+
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    if [ -f /etc/pmys-agent/config.json ]; then
+        case "$(systemctl is-enabled "$unit" 2>/dev/null || :)" in
+            masked|masked-runtime) ;;
+            *)
+                if systemctl is-active --quiet "$unit"; then
+                    deb-systemd-invoke restart "$unit"
+                elif [ "$mode" = fresh ]; then
+                    deb-systemd-invoke start "$unit"
+                fi ;;
+        esac
+    fi
+fi
+rm -f "$state/install" "$state/was-running" "$state/migrating"

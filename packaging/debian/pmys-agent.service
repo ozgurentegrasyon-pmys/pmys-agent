@@ -1,0 +1,16 @@
+[Unit]
+Description=PMYS istemci ajanı
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/pmys-agent/config.json
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/pmys-agent run --config /etc/pmys-agent/config.json
+Restart=always
+RestartSec=10
+TimeoutStopSec=120
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+
+state=/var/lib/pmys-agent-package
+unit=pmys-agent.service
+local=/etc/systemd/system/$unit
+vendor=/lib/systemd/system/$unit
+
+case "$1" in
+    abort-install|abort-upgrade)
+        if [ -f "$state/migrating" ] && [ -f "$state/legacy-unit" ] && [ "$(readlink "$local" || :)" = "$vendor" ]; then
+            cp --remove-destination -p "$state/legacy-unit" "$local"
+        fi
+        rm -f "$state/install" "$state/migrating" ;;
+    remove)
+        rm -f "$state/was-running" "$state/install" ;;
+    purge)
+        if [ -f "$state/legacy-unit" ] && [ "$(readlink "$local" || :)" = "$vendor" ]; then
+            rm -f "$local"
+        fi
+        if command -v deb-systemd-helper >/dev/null; then
+            deb-systemd-helper purge "$unit" >/dev/null
+        fi
+        rm -f "$state/install" "$state/install.tmp" "$state/was-running" "$state/migrating" "$state/legacy-unit" "$state/legacy-unit.tmp"
+        if [ -d "$state" ]; then rmdir --ignore-fail-on-non-empty "$state"; fi ;;
+    *) exit 0 ;;
+esac
+if [ -d /run/systemd/system ]; then systemctl daemon-reload; fi

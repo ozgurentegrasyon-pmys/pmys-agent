@@ -1,0 +1,13 @@
+Package: pmys-agent
+Version: @VERSION@
+Architecture: amd64
+Section: admin
+Priority: optional
+Maintainer: Özgür Entegrasyon <96115743+cserma@users.noreply.github.com>
+Homepage: https://github.com/ozgurentegrasyon-pmys/pmys-agent
+Depends: libc6 (>= 2.28), libstdc++6 (>= 8), libgcc1 | libgcc-s1, zlib1g, systemd, init-system-helpers (>= 1.56)
+Suggests: ca-certificates, iproute2, procps, kmod, sudo, dmidecode, tpm2-tools, ufw, hdparm, nvme-cli, smartmontools, tcpdump, inotify-tools, xprintidle, apparmor-utils, libpam-pwquality, dconf-cli, xfconf
+Installed-Size: @SIZE@
+Description: Pardus istemcileri için PMYS yönetim ajanı
+ Cihaz envanteri, sistem ölçümleri, politika ve belge uyumluluğu.
+ Ajan Python yorumlayıcısını ve modül kütüphanelerini paket içinde taşır.

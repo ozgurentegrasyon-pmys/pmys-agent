@@ -1,85 +1,53 @@
-import re
 import json
+
 from .file_processor import split_text_safely
 
 
 def model_grammar(scan_mode):
     from llama_cpp import LlamaGrammar
 
-    properties = {
-        "compliance_score": {"type": "number", "minimum": 0, "maximum": 100},
-        "explanation": {"type": "string"},
-    }
-    if scan_mode == "rekabet":
-        properties.update(
-            risk_factors={"type": "array", "items": {"type": "string"}},
-            risk_level={"type": "string", "enum": ["high", "medium", "low"]},
+    if scan_mode == "kvkk":
+        fields = (
+            ('contains_pii', ('true', 'false')),
+            ('compliance_label', ('"compliant"', '"non_compliant"')),
         )
     else:
-        properties.update(
-            contains_pii={"type": "boolean"},
-            compliance_label={"type": "string", "enum": ["compliant", "non_compliant"]},
-        )
-    schema = {
-        "type": "object",
-        "properties": properties,
-        "required": list(properties),
-        "additionalProperties": False,
-    }
-    return LlamaGrammar.from_json_schema(json.dumps(schema), verbose=False)
+        fields = (('risk_level', ('"high"', '"medium"', '"low"')),)
+    parts = []
+    for key, values in fields:
+        prefix = ("{" if not parts else ",") + json.dumps(key) + ":"
+        parts.extend((json.dumps(prefix), "(" + " | ".join(map(json.dumps, values)) + ")"))
+    parts.extend((json.dumps(',"compliance_score":'), '("100" | [1-9] [0-9]? | "0")', '"}"'))
+    return LlamaGrammar.from_string("root ::= " + " ".join(parts), verbose=False)
 
 
 def get_risk_level(score):
-    try:
-        s = float(score)
-        if s <= 30:
-            return "KRİTİK"
-        if s <= 50:
-            return "YÜKSEK"
-        if s <= 80:
-            return "ORTA"
-        return "DÜŞÜK"
-    except Exception:
-        return "BELİRSİZ"
-
-
-def convert_to_json(s, scan_mode="kvkk"):
-    data = {}
-    try:
-        json_match = re.search("(\\{.*\\})", s.replace("\n", " "), re.DOTALL)
-        if json_match:
-            data = json.loads(json_match.group(1))
-            return data
-    except Exception:
-        pass
-    clean_s = s.replace("```json", "").replace("```", "").strip()
-    lines = clean_s.split("\n")
-    valid_keys = [
-        "contains_pii",
-        "compliance_label",
-        "compliance_score",
-        "explanation",
-        "risk_factors",
-        "risk_level",
-    ]
-    for line in lines:
-        line = line.strip()
-        if ":" in line:
-            parts = line.split(":", 1)
-            key = parts[0].strip().replace('"', "").replace("{", "").lower()
-            val = parts[1].strip().replace('"', "").replace(",", "").replace("}", "")
-            if key in valid_keys:
-                data[key] = val
-    return data
+    if score <= 30:
+        return "KRİTİK"
+    if score <= 50:
+        return "YÜKSEK"
+    if score <= 80:
+        return "ORTA"
+    return "DÜŞÜK"
 
 
 def model_prompt(chunk, scan_mode):
-    privacy_instruction = "IMPORTANT: Never include the actual sensitive data (names, phone numbers, IBANs, etc.) in your explanation. Use placeholders like [DATA] or [MASKED].\n"
     if scan_mode == "rekabet":
-        prompt = f'{privacy_instruction}You are a Competition Law compliance analyzer.\nRisk exists only when pricing, agreements, tenders, market sharing, information exchange or dominance abuse are present.\nReturn the result STRICTLY as a JSON object with these EXACT keys:\n{{\n"risk_factors": "string or list",\n"risk_level": "high|medium|low",\n"compliance_score": 0-100,\n"explanation": "string"\n}}\n\nTEXT TO ANALYZE:\n{chunk}\n\nJSON:'
+        task = (
+            "Assess competition law risk. Consider price fixing, bid rigging, market sharing, "
+            "competitor information exchange and abuse of dominance. "
+            "Return risk_level (high, medium or low) and compliance_score."
+        )
     else:
-        prompt = f'{privacy_instruction}You are an AI assistant to evaluate the given text for GDPR and KVKK compliance.\nReturn the result STRICTLY as a JSON object with EXACTLY these keys:\n{{\n"contains_pii": true|false,\n"compliance_label": "compliant"|"non_compliant",\n"compliance_score": 0-100,\n"explanation": "string"\n}}\n\nTEXT:\n{chunk}\n\nJSON:'
-    return prompt
+        task = (
+            "Check the text for personal data under KVKK and GDPR. "
+            "Return contains_pii (boolean), compliance_label (compliant or non_compliant) "
+            "and compliance_score."
+        )
+    return (
+        f"{task} Score compliance from 0 (highest risk) to 100 (fully compliant). "
+        f"Return only JSON.\n\nTEXT:\n{chunk}\n\nJSON:"
+    )
 
 
 def fitting_chunks(text, llm, mode, parameters):
@@ -124,7 +92,7 @@ def run_gemma_model(llm, chunk, scan_mode, cancelled, parameters):
         if cancelled and cancelled():
             raise InterruptedError("Model analysis cancelled")
         result = response["choices"][0]["text"].strip()
-        if not result.endswith("}"):
+        if response["choices"][0].get("finish_reason") == "stop" and not result.endswith("}"):
             result += "}"
         return result
     except InterruptedError:
@@ -133,49 +101,50 @@ def run_gemma_model(llm, chunk, scan_mode, cancelled, parameters):
         raise RuntimeError("Model analysis failed") from e
 
 
+def assessment(result, scan_mode):
+    data = json.loads(result)
+    if not isinstance(data, dict):
+        raise ValueError("Model yanıtı geçersiz.")
+    score = data.get("compliance_score")
+    if type(score) not in (int, float) or not 0 <= score <= 100:
+        raise ValueError("Uyumluluk puanı geçersiz.")
+    if scan_mode == "rekabet":
+        level = data.get("risk_level")
+        if level not in ("low", "medium", "high"):
+            raise ValueError("Rekabet riski belirtilmedi.")
+        if score >= 85 and level == "low":
+            return None
+        reason = "Metin, rekabet hukuku açısından incelenmelidir."
+    else:
+        pii = data.get("contains_pii")
+        label = data.get("compliance_label")
+        if type(pii) is not bool or label not in ("compliant", "non_compliant"):
+            raise ValueError("Kişisel veri değerlendirmesi eksik.")
+        if not pii and score >= 80 and label == "compliant":
+            return None
+        reason = (
+            "Metinde kişisel veri tespit edildi."
+            if pii else "Metin, kişisel verilerin korunması açısından incelenmelidir."
+        )
+    return {
+        "entity": "REKABET_IHLALI" if scan_mode == "rekabet" else "KVKK_IHLALI",
+        "method": "AI_ANALYSIS",
+        "risk_level": get_risk_level(score),
+        "score": 100 - score,
+        "explanation": reason,
+        "model_kanun_adi": "with_" + scan_mode,
+    }
+
+
 def advanced_check(text, llm, scan_mode, cancelled, parameters):
     if not text.strip():
         return []
-    paragraphs = fitting_chunks(text, llm, scan_mode, parameters)
     detected_risks = []
-    for p in paragraphs:
+    for chunk in fitting_chunks(text, llm, scan_mode, parameters):
         if cancelled and cancelled():
             raise InterruptedError("Model analysis cancelled")
-        output_str = run_gemma_model(llm, p, scan_mode, cancelled, parameters)
-        data = convert_to_json(output_str, scan_mode)
-        if not data:
-            raise ValueError("Model returned no structured result")
-        is_violation = False
-        match = re.fullmatch(r"\s*(\d+(?:[.,]\d+)?)\s*%?\s*", str(data.get("compliance_score", "")))
-        if not match:
-            raise ValueError("Model returned an invalid compliance score")
-        score = float(match.group(1).replace(",", "."))
-        if not 0 <= score <= 100:
-            raise ValueError("Model compliance score is outside its range")
-        if scan_mode == "kvkk" and not ("contains_pii" in data or "compliance_label" in data):
-            raise ValueError("Model returned no privacy assessment")
-        if scan_mode == "rekabet" and not ("risk_level" in data or "risk_factors" in data):
-            raise ValueError("Model returned no competition assessment")
-        if scan_mode == "rekabet":
-            r_level = str(data.get("risk_level", "")).lower()
-            if score < 85 or "high" in r_level or "medium" in r_level:
-                is_violation = True
-        else:
-            c_pii = str(data.get("contains_pii", "")).lower()
-            c_label = str(data.get("compliance_label", "")).lower()
-            if "yes" in c_pii or "true" in c_pii or "non_compliant" in c_label or (score < 80):
-                is_violation = True
-        if is_violation:
-            raw_explanation = data.get("explanation", "İhlal tespiti.")
-            detected_risks.append(
-                {
-                    "entity": "REKABET_IHLALI" if scan_mode == "rekabet" else "KVKK_IHLALI",
-                    "method": "AI_ANALYSIS",
-                    "risk_level": get_risk_level(score),
-                    "score": 100 - score,
-                    "explanation": raw_explanation,
-                    "detail": f"{scan_mode.upper()} Taraması",
-                    "model_kanun_adi": "with_rekabet" if scan_mode == "rekabet" else "with_kvkk",
-                }
-            )
+        output = run_gemma_model(llm, chunk, scan_mode, cancelled, parameters)
+        risk = assessment(output, scan_mode)
+        if risk:
+            detected_risks.append(risk)
     return detected_risks

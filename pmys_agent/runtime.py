@@ -138,11 +138,22 @@ class Runtime:
                 self.logger.warning("Heartbeat delivery failed (%s)", type(error).__name__)
             self.stop_event.wait(max(1, 30 - (time.monotonic() - started)))
 
+    def task_status(self, task_id):
+        response = self.transport.request("GET", "/api/agent/tasks/" + task_id, timeout=15)
+        if (
+            not isinstance(response, dict)
+            or response.get("id") != task_id
+            or response.get("status") not in ("running", "succeeded", "failed", "cancelled")
+            or response.get("cancelled") not in (0, 1)
+        ):
+            raise TransportError(200, "Görev durumu doğrulanamadı.")
+        return response
+
     def check_cancellation(self):
         task = self.active_task
         if task:
-            response = self.transport.request("GET", "/api/agent/tasks/" + task["id"], timeout=15)
-            if self.active_task is task and response.get("cancelled"):
+            status = self.task_status(task["id"])
+            if self.active_task is task and (status["cancelled"] or status["status"] != "running"):
                 self.cancel_event.set()
 
     def cancellation_loop(self):
@@ -186,13 +197,22 @@ class Runtime:
         return task is not None
 
     def execute(self, task):
+        status = self.task_status(task["id"])
+        if status["status"] != "running":
+            self.state.acknowledge_claim(task["id"])
+            return
         if not self.state.start(task["id"]):
             return
-        self.active_task = task
         self.cancel_event.clear()
+        self.active_task = task
         try:
-            if task.get("cancelled") or task["module"] not in self.enabled:
-                raise TaskCancelled("Task was cancelled before execution")
+            if (
+                status["cancelled"]
+                or task.get("cancelled")
+                or task["module"] not in self.enabled
+                or self.cancel_event.is_set()
+            ):
+                raise TaskCancelled("Görev başlamadan iptal edildi.")
             plugin = self.plugins.get(task["module"])
             if plugin is None:
                 raise RuntimeError("Module is not ready")

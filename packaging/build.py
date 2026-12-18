@@ -82,7 +82,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="PMYS ajanının amd64 Debian paketini oluşturur.")
     parser.add_argument("--runtime", required=True, type=Path)
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
-    parser.add_argument("--revision", type=int, default=1)
+    parser.add_argument("--revision", type=int, default=3)
     args = parser.parse_args()
     if args.revision < 1:
         parser.error("Paket revizyonu pozitif olmalıdır.")

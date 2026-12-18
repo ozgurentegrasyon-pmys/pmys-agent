@@ -184,6 +184,13 @@ class State:
             pending.append((row["id"], outcome))
         return pending
 
+    def acknowledge_claim(self, task_id):
+        with self.connection() as database:
+            database.execute(
+                "UPDATE tasks SET state='acknowledged',task=NULL WHERE id=? AND state='claimed'",
+                (task_id,),
+            )
+
     def acknowledge_result(self, task_id):
         with self.connection() as database:
             database.execute(

@@ -1,4 +1,5 @@
 import re
+from ipaddress import IPv4Address
 
 
 NAME_FIELD = re.compile(
@@ -8,7 +9,7 @@ NAME_FIELD = re.compile(
 )
 NAME_WORD = re.compile(r"[^\W\d_]+(?:[-’'][^\W\d_]+)*")
 NON_NAME_WORDS = {
-    "başlığı", "bilgi", "bilinmiyor", "belirsiz", "bulunamadı", "bulunmuyor", "değil",
+    "başlığı", "bilgi", "bilinmiyor", "belirsiz", "bulunamadı", "bulunmuyor", "değil", "deneme",
     "dosya", "dosyası", "girilmedi", "içeriği", "kayıt", "metni", "örnek",
     "rapor", "sade", "sütun", "test", "toplantı", "veri", "yok",
 }
@@ -64,6 +65,7 @@ class BasicPIIAnalyzer:
                 "cinsel",
                 "sabıka",
                 "biometrik",
+                "biyometrik",
                 "genetik",
                 "hastalık",
                 "tanı",
@@ -84,6 +86,7 @@ class BasicPIIAnalyzer:
                 "oran",
                 "rakip",
                 "pazar payı",
+                "pazar paylaşımı",
                 "bölge paylaşımı",
                 "müşteri paylaşımı",
                 "ihale",
@@ -121,10 +124,15 @@ class BasicPIIAnalyzer:
         findings = []
         text_lower = text.replace("İ", "i").replace("I", "ı").lower()
         for label, (pattern, base_score) in self.regex_patterns.items():
-            if module_code == 2 and label not in ["IP_ADDRESS"]:
+            if module_code == 2:
                 continue
             for match in pattern.finditer(text):
                 val = match.group()
+                if label == "IP_ADDRESS":
+                    try:
+                        IPv4Address(val)
+                    except ValueError:
+                        continue
                 masked_val = val[:2] + "*" * (len(val) - 4) + val[-2:] if len(val) > 4 else "****"
                 findings.append(
                     {
@@ -179,19 +187,18 @@ class BasicPIIAnalyzer:
             target_labels = ["KVKK_HASSAS", "REKABET_RISK"]
         for label in target_labels:
             words = self.dictionary.get(label, [])
-            for w in words:
-                pattern = re.compile("\\b" + re.escape(w.lower()) + "\\b")
-                for m in pattern.finditer(text_lower):
-                    findings.append(
-                        {
-                            "entity": label,
-                            "value": w.upper(),
-                            "start": m.start(),
-                            "end": m.end(),
-                            "method": "DICTIONARY",
-                            "score": 0.85 if label == "REKABET_RISK" else 0.7,
-                        }
-                    )
+            alternatives = "|".join(re.escape(word) for word in sorted(words, key=len, reverse=True))
+            for match in re.finditer(r"\b(?:" + alternatives + r")\b", text_lower):
+                findings.append(
+                    {
+                        "entity": label,
+                        "value": match.group().translate(str.maketrans("iı", "İI")).upper(),
+                        "start": match.start(),
+                        "end": match.end(),
+                        "method": "DICTIONARY",
+                        "score": 0.85 if label == "REKABET_RISK" else 0.7,
+                    }
+                )
         return sorted(findings, key=lambda x: x["score"], reverse=True)
 
 

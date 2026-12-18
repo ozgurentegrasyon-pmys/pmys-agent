@@ -103,7 +103,18 @@ class Plugin:
                         "Etkin uyumluluk modeli bildirimi alınamadı."
                     )
             roots = self.local_roots()
+            watched = None
+            scope = None
+            if self.watch_file.exists():
+                try:
+                    watched = json.loads(self.watch_file.read_text(encoding="utf-8"))
+                    scope = list(self.paths(watched["path"], roots))
+                except (OSError, ValueError, TypeError, KeyError):
+                    scope = []
+                    watched = None
             for name, size, mtime, mode, module, recorded in rows:
+                if scope is not None and not any(Path(name).is_relative_to(root) for root in scope):
+                    continue
                 if not self.allowed(Path(name), roots, document=True):
                     continue
                 try:
@@ -124,8 +135,7 @@ class Plugin:
                     changed.append(name)
                 if len(changed) == 100:
                     break
-            if len(changed) < 100 and self.watch_file.exists():
-                watched = json.loads(self.watch_file.read_text(encoding="utf-8"))
+            if len(changed) < 100 and watched is not None:
                 known = {row[0] for row in rows}
                 try:
                     for path in self.enumerate_files(watched):
@@ -183,48 +193,43 @@ class Plugin:
                 break
             basic = []
             if scan_mode in ("basic", "hybrid"):
-                basic = self.analyzer.analyze(
-                    text, module_code=1 if mode == "kvkk" else 2
-                )
-                for item in basic:
-                    score = min(100, max(0, float(item.get("score", 0)) * 100))
-                    results.append(
-                        {
-                            "entity": item.get("entity"),
-                            "value": "[MASKED]",
-                            "score": score,
-                            "risk_level": "KRİTİK"
-                            if score >= 70
-                            else "YÜKSEK"
-                            if score >= 50
-                            else "ORTA",
-                            "method": "BASIC_SCAN",
-                            "description": "Yerel analizde risk bulundu.",
-                            "model_kanun_adi": "with_" + mode,
-                        }
-                    )
+                basic = self.analyzer.analyze(text, module_code=1 if mode == "kvkk" else 2)
+            assessments = []
             if scan_mode == "advanced" or (scan_mode == "hybrid" and basic):
                 manifest = manifests[mode]
                 model = self.load_model(manifest)
-                for item in advanced_check(
+                assessments = advanced_check(
                     text,
                     model,
                     scan_mode=mode,
                     cancelled=self.cancelled,
                     parameters=manifest.parameters,
-                ):
-                    results.append(
-                        {
-                            key: item[key]
-                            for key in (
-                                "entity",
-                                "method",
-                                "risk_level",
-                                "score",
-                                "model_kanun_adi",
-                            )
-                        }
-                    )
+                )
+                if not assessments and mode == "kvkk" and scan_mode == "advanced":
+                    basic = [
+                        item for item in self.analyzer.analyze(text, module_code=1)
+                        if item["entity"] in {"EMAIL", "PHONE", "IBAN"}
+                    ]
+            for item in basic:
+                score = min(100, max(0, float(item.get("score", 0)) * 100))
+                results.append({
+                    "entity": item["entity"],
+                    "value": "[MASKED]",
+                    "score": score,
+                    "risk_level": "KRİTİK" if score >= 70 else "YÜKSEK" if score >= 50 else "ORTA",
+                    "method": "BASIC_SCAN",
+                    "description": "Yerel analizde risk bulundu.",
+                    "model_kanun_adi": "with_" + mode,
+                })
+            for item in assessments:
+                results.append({
+                    "entity": item["entity"],
+                    "score": item["score"],
+                    "risk_level": item["risk_level"],
+                    "method": item["method"],
+                    "model_kanun_adi": item["model_kanun_adi"],
+                    "description": item["explanation"],
+                })
         return results
 
     def local_roots(self):
@@ -303,6 +308,10 @@ class Plugin:
             if not any(parent in selected for parent in path.parents):
                 yield path
 
+    @staticmethod
+    def walk_error(error):
+        raise error
+
     def enumerate_files(self, payload):
         from pmys_agent.vendor.compliance.file_processor import EXCLUDE_DIRS
 
@@ -313,20 +322,23 @@ class Plugin:
             )
         if "files" in payload:
             files = payload["files"]
-            if not isinstance(files, list) or len(files) > 512:
+            if not isinstance(files, list) or not files or len(files) > 512:
                 raise ValueError("Dosya listesi geçersiz.")
-            for name in files:
+            for name in dict.fromkeys(files):
                 path = Path(name)
                 if not self.allowed(path, roots, document=True):
                     raise ValueError("Dosya yerel tarama kapsamının dışında.")
                 yield path
             return
         for root in self.paths(payload.get("path", "HOME"), roots):
+            if not root.exists():
+                raise FileNotFoundError("Seçilen tarama dizini bulunamadı.")
             if root.is_file():
-                if self.allowed(root, roots, document=True):
-                    yield root
+                if not self.allowed(root, roots, document=True):
+                    raise ValueError("Dosya tarama kapsamının dışında.")
+                yield root
                 continue
-            for folder, directories, files in os.walk(root, followlinks=False):
+            for folder, directories, files in os.walk(root, followlinks=False, onerror=self.walk_error):
                 directories[:] = [
                     name
                     for name in directories
@@ -350,7 +362,7 @@ class Plugin:
                     2,
                     3,
                 ):
-                    raise ValueError("Invalid scan configuration")
+                    raise ValueError("Tarama ayarları geçersiz.")
                 configuration = {
                     "is_active": values.get("is_active") in (True, 1, "1", "true"),
                     "scan_mode": mode,
@@ -366,13 +378,7 @@ class Plugin:
             )
             module = int(payload.get("module_code", configuration["module_code"]))
             if mode not in ("basic", "advanced", "hybrid") or module not in (1, 2, 3):
-                raise ValueError("Invalid scan configuration")
-            if "files" not in payload:
-                target = self.watch_file.with_suffix(".new")
-                target.write_text(
-                    json.dumps({"path": payload.get("path", "HOME")}), encoding="utf-8"
-                )
-                target.replace(self.watch_file)
+                raise ValueError("Tarama ayarları geçersiz.")
             from pmys_agent.vendor.compliance.file_processor import extract_text
 
             completed = []
@@ -431,10 +437,16 @@ class Plugin:
                         errors.append(
                             {"file_path": str(path), "error": type(error).__name__}
                         )
-                successful = bool(completed) or not errors
+                if "files" not in payload and not self.cancelled() and not errors:
+                    target = self.watch_file.with_suffix(".new")
+                    target.write_text(
+                        json.dumps({"path": payload.get("path", "HOME")}), encoding="utf-8"
+                    )
+                    target.replace(self.watch_file)
+                successful = not self.cancelled() and (bool(completed) or not errors)
                 return {
                     "success": successful,
-                    "error": "No files could be analyzed" if not successful else "",
+                    "error": "Hiçbir dosya incelenemedi." if errors and not completed else "",
                     "files": completed,
                     "errors": errors,
                     "scan_mode": mode,

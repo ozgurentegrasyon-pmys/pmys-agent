@@ -51,7 +51,9 @@ def main(model):
     assert spacy.load("en_core_web_sm")("A computer runs.")[1].pos_
     print("PDF, DOCX ve spaCy çalıştı.", flush=True)
 
-    engine = Llama(model_path=str(model), n_ctx=64, n_threads=1, n_gpu_layers=0, logits_all=True, verbose=False)
+    engine = Llama(
+        model_path=str(model), n_ctx=64, n_threads=1, n_gpu_layers=0, logits_all=True, verbose=False
+    )
     try:
         engine.eval(engine.tokenize(b"Once upon a time"))
         assert numpy.isfinite(engine.scores[-1]).all()
@@ -63,6 +65,8 @@ def main(model):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Kurulu ajanın bağımlılıklarını ve CPU model motorunu sınar.")
+    parser = argparse.ArgumentParser(
+        description="Kurulu ajanın bağımlılıklarını ve CPU model motorunu sınar."
+    )
     parser.add_argument("model", type=Path, help="Testte kullanılacak küçük GGUF dosyası")
     main(parser.parse_args().model)

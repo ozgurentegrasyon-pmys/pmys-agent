@@ -30,13 +30,23 @@ def inspect(runtime):
             if any(item.startswith("/") for item in path_list.split(":")):
                 bad_paths.append([str(path.relative_to(runtime)), path_list])
     result = {
-        "elf": count, "external": sorted(external),
-        "max": {k: ".".join(map(str, v)) for k, v in maximum.items()}, "bad_paths": bad_paths,
+        "elf": count,
+        "external": sorted(external),
+        "max": {k: ".".join(map(str, v)) for k, v in maximum.items()},
+        "bad_paths": bad_paths,
     }
     print(json.dumps(result, indent=2))
     allowed = {
-        "ld-linux-x86-64.so.2", "libc.so.6", "libdl.so.2", "libgcc_s.so.1", "libm.so.6",
-        "libpthread.so.0", "librt.so.1", "libstdc++.so.6", "libutil.so.1", "libz.so.1",
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libdl.so.2",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libpthread.so.0",
+        "librt.so.1",
+        "libstdc++.so.6",
+        "libutil.so.1",
+        "libz.so.1",
     }
     if bad_paths or external - allowed or any(maximum[k] > limit for k, limit in limits.items()):
         raise SystemExit("Çalışma ortamı Pardus 19 ikili uyumluluk sınırını aşıyor.")

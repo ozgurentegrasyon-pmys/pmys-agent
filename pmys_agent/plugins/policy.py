@@ -26,11 +26,14 @@ def verify_admin_account(account):
 
 def assignment_key(item):
     name = item["policy_type__name"]
-    target = (
-        (item.get("parameters") or {}).get("directory")
-        if name == "check_shared_directory_permissions"
-        else None
-    )
+    values = item.get("parameters") or {}
+    target = None
+    if name == "check_shared_directory_permissions":
+        target = str(values.get("directory", "")).rstrip("/")
+    elif name == "enforce_file_permissions":
+        target = values.get("file_path")
+    elif name == "enforce_mount_option":
+        target = [values.get("mount_point"), values.get("mount_option")]
     return json.dumps(
         [
             name,
@@ -52,16 +55,66 @@ def result_entry(item):
     }
 
 
+SCREEN_RULES = {"apply_screensaver_timeout", "apply_auto_lock_screen"}
+AUDIT_RULES = {
+    "check_home_is_separate_partition",
+    "check_var_is_separate_partition",
+    "check_tmp_is_separate_partition",
+    "audit_pending_updates",
+    "audit_gpg_keys",
+}
+
+
+def requested_policies(payload):
+    groups = payload.get("policies")
+    if not isinstance(groups, dict) or set(groups) - {"user", "client"}:
+        raise ValueError("Politika listesi eksik veya geçersiz.")
+    from ..vendor.policy.file_history import PATHS, contents
+    from ..vendor.policy.validation import checked
+
+    selected = {}
+    files = {}
+    for group in ("user", "client"):
+        items = groups.get(group, [])
+        if not isinstance(items, list):
+            raise ValueError("Politika listesi geçersiz.")
+        for item in items:
+            if (
+                not isinstance(item, dict)
+                or not isinstance(item.get("policy_type__name"), str)
+                or not item["policy_type__name"].strip()
+                or not isinstance(item.get("parameters", {}), dict)
+                or item.get("source", group) != group
+                or (group == "user" and not item.get("username"))
+                or (group == "client" and item.get("username"))
+            ):
+                raise ValueError("Politika ataması doğrulanamadı.")
+            item = {**item, "source": group}
+            name = item["policy_type__name"]
+            if name in PATHS:
+                values = checked(name, item.get("username"), item.get("parameters", {}))
+                data = contents(name, values)
+                if name in files and files[name] != data:
+                    raise ValueError("Aynı ayara farklı değerler atanamaz.")
+                files[name] = data
+            key = assignment_key(item)
+            if key in selected and selected[key] != item:
+                raise ValueError("Aynı atama için çelişkili ayarlar gönderildi.")
+            selected[key] = item
+    return list(selected.values())
+
+
 class Plugin:
     def __init__(self, context):
         self.context = context
         self.state_file = context.data_dir / "policy-applied.json"
 
     def collect(self):
+        from ..vendor.policy.policies import SUPPORTED
+
         return {
-            "logged_in_users": sorted(
-                {user.name for user in psutil.users() if user.name}
-            ),
+            "supported_policy_types": sorted(SUPPORTED),
+            "logged_in_users": sorted({user.name for user in psutil.users() if user.name}),
             "version": 1,
         }
 
@@ -86,14 +139,14 @@ class Plugin:
 
         from ..vendor.policy.xfce_timeout import TimeoutHistory
 
+        from ..vendor.policy.file_history import FileHistory, PATHS, PROFILE
+
+        desired = requested_policies(payload)
         history = TimeoutHistory(self.context.data_dir)
-        groups = payload.get("policies") or {}
-        desired = list(groups.get("user", [])) + list(groups.get("client", []))
-        previous = (
-            json.loads(self.state_file.read_text()) if self.state_file.exists() else []
-        )
+        files = FileHistory(self.context.data_dir)
+        previous = json.loads(self.state_file.read_text()) if self.state_file.exists() else []
         saved_keys = {assignment_key(item) for item in previous}
-        for owner in history.assignments():
+        for owner in (*history.assignments(), *files.assignments()):
             if owner not in saved_keys:
                 name, source, username, policy_id, _ = json.loads(owner)
                 previous.append(
@@ -114,7 +167,19 @@ class Plugin:
             if key in desired_keys:
                 continue
             entry = result_entry(item)
-            if name == "apply_screensaver_timeout":
+            if name in AUDIT_RULES:
+                results.append({**entry, "success": True, "message": "Denetim ataması kaldırıldı."})
+                continue
+            if name in PATHS:
+                try:
+                    success, message = files.restore(name, key)
+                except Exception as error:
+                    success, message = False, str(error)
+                results.append({**entry, "success": success, "message": message})
+                if not success:
+                    retained.append(item)
+                continue
+            if name in SCREEN_RULES:
                 try:
                     restored = history.restore(key)
                 except Exception as error:
@@ -137,19 +202,27 @@ class Plugin:
             name = item.get("policy_type__name", "")
             function = policies.SUPPORTED.get(name)
             key = assignment_key(item)
+            track = True
             entry = result_entry(item)
             if function is None:
-                results.append(
-                    {**entry, "success": False, "message": "Tanımsız politika tipi."}
-                )
+                results.append({**entry, "success": False, "message": "Tanımsız politika tipi."})
                 if key in previous_by_key:
                     retained.append(previous_by_key[key])
                 continue
             try:
-                parameters = checked(
-                    name, item.get("username"), item.get("parameters", {})
-                )
-                if name == "apply_screensaver_timeout":
+                parameters = checked(name, item.get("username"), item.get("parameters", {}))
+                if name in PROFILE:
+                    success, message = function(
+                        item.get("username"),
+                        parameters,
+                        history=files,
+                        name=name,
+                        owner=key,
+                        previous=key in previous_by_key,
+                    )
+                elif name in PATHS:
+                    success, message = files.apply(name, parameters, key, key in previous_by_key)
+                elif name in SCREEN_RULES:
                     success, message = function(
                         item.get("username"),
                         parameters,
@@ -158,18 +231,19 @@ class Plugin:
                         key in previous_by_key,
                     )
                 else:
-                    success, message = function(item.get("username"), parameters)
-                results.append(
-                    {**entry, "success": bool(success), "message": str(message)}
-                )
+                    outcome = function(item.get("username"), parameters)
+                    success, message = outcome
+                    track = getattr(outcome, "changed", True) or key in previous_by_key
+                results.append({**entry, "success": bool(success), "message": str(message)})
             except Exception as error:
                 success = False
                 results.append({**entry, "success": False, "message": str(error)})
             if success:
-                retained.append(item)
+                if track:
+                    retained.append(item)
             elif key in previous_by_key:
                 retained.append(previous_by_key[key])
-            elif name == "apply_screensaver_timeout" and history.contains(key):
+            elif (name in SCREEN_RULES and history.contains(key)) or key in files.assignments():
                 retained.append(item)
         self.context.data_dir.mkdir(parents=True, exist_ok=True)
         temporary = self.state_file.with_suffix(".tmp")
@@ -202,9 +276,7 @@ class Plugin:
         if not local_account or not 1000 <= pwd.getpwnam(account).pw_uid < 65534:
             raise ValueError("Hesap yerel etkileşimli hesapla eşleşmiyor.")
         if not native.password_is_active(account):
-            raise ValueError(
-                "Kilitli veya parolasız bir hesap için parola döndürülemez."
-            )
+            raise ValueError("Kilitli veya parolasız bir hesap için parola döndürülemez.")
         if (payload.get("rename") or {}).get("enabled"):
             raise ValueError("Hesap yeniden adlandırma desteklenmiyor.")
         policy = payload.get("policy") or {}
@@ -233,9 +305,7 @@ class Plugin:
             bool(policy.get("use_digits", True)),
             bool(policy.get("use_symbols", True)),
         )
-        native.set_password_age(
-            account, rotation_days, bool(policy.get("enforce_max_age", True))
-        )
+        native.set_password_age(account, rotation_days, bool(policy.get("enforce_max_age", True)))
         native.set_password(account, password)
         result = {
             "success": True,

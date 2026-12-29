@@ -59,7 +59,9 @@ def assemble(target, cache, jobs):
     for name in ("wheels", "build_wheels", "debian", "python_licenses"):
         assets.extend(LOCK[name])
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        contents = dict(zip((a["filename"] for a in assets), pool.map(lambda a: fetch(a, cache), assets)))
+        contents = dict(
+            zip((a["filename"] for a in assets), pool.map(lambda a: fetch(a, cache), assets))
+        )
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".pmys-runtime-") as directory:
         work = Path(directory)
         extract(contents[LOCK["python"]["filename"]], work)
@@ -68,7 +70,9 @@ def assemble(target, cache, jobs):
         src.mkdir()
         extract(contents[LOCK["llama_source"]["filename"]], src)
         for asset in LOCK["debian"]:
-            subprocess.run(["dpkg-deb", "-x", contents[asset["filename"]], work / "debblas"], check=True)
+            subprocess.run(
+                ["dpkg-deb", "-x", contents[asset["filename"]], work / "debblas"], check=True
+            )
         for asset in LOCK["build_wheels"]:
             with zipfile.ZipFile(contents[asset["filename"]]) as wheel:
                 wheel.extractall(work / "build-python")
@@ -83,22 +87,44 @@ def assemble(target, cache, jobs):
                 shutil.copyfile(source, destination)
         shutil.copyfile(HERE / "build-llama.sh", work / "build-llama.sh")
         container = [
-            "docker", "run", "--rm", "--network=none", "--user", f"{os.getuid()}:{os.getgid()}",
-            "-e", "CMAKE_BUILD_PARALLEL_LEVEL=" + str(jobs), "-v", f"{work}:/work",
-            "-w", "/work", LOCK["builder"],
+            "docker",
+            "run",
+            "--rm",
+            "--network=none",
+            "--user",
+            f"{os.getuid()}:{os.getgid()}",
+            "-e",
+            "CMAKE_BUILD_PARALLEL_LEVEL=" + str(jobs),
+            "-v",
+            f"{work}:/work",
+            "-w",
+            "/work",
+            LOCK["builder"],
         ]
         subprocess.run(container + ["/bin/bash", "/work/build-llama.sh"], check=True)
         wheels = sorted(wheelhouse.glob("*.whl")) + list((work / "compiled").glob("*.whl"))
         if len(wheels) != len(LOCK["wheels"]) + 1:
             raise RuntimeError("Model motoru wheel dosyası hazırlanamadı.")
         subprocess.run(
-            [root / "bin/python3.11", "-B", "-m", "pip", "--isolated", "install", "--no-compile",
-             "--disable-pip-version-check", "--no-deps", "--no-index", *wheels], check=True,
+            [
+                root / "bin/python3.11",
+                "-B",
+                "-m",
+                "pip",
+                "--isolated",
+                "install",
+                "--no-compile",
+                "--disable-pip-version-check",
+                "--no-deps",
+                "--no-index",
+                *wheels,
+            ],
+            check=True,
         )
         native = root / "lib/python3.11/site-packages/llama_cpp/lib"
         for soname in ("libopenblas.so.0", "libgfortran.so.5", "libquadmath.so.0"):
             shutil.copyfile(work / "debblas/usr/lib/x86_64-linux-gnu" / soname, native / soname)
-        patch = 'for f in python/lib/python3.11/site-packages/llama_cpp/lib/*.so*; do /usr/local/bin/patchelf --set-rpath \'$ORIGIN\' "$f" || exit; done'
+        patch = "for f in python/lib/python3.11/site-packages/llama_cpp/lib/*.so*; do /usr/local/bin/patchelf --set-rpath '$ORIGIN' \"$f\" || exit; done"
         subprocess.run(container + ["/bin/bash", "-c", patch], check=True)
         notices = root / "share/licenses/python"
         notices.mkdir(parents=True, exist_ok=True)

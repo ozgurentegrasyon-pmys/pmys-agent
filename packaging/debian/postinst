@@ -42,11 +42,19 @@ if [ -f "$local" ] && [ ! -L "$local" ]; then
         cp -p "$local" "$state/legacy-unit.tmp"
         mv -f "$state/legacy-unit.tmp" "$state/legacy-unit"
         touch "$state/migrating"
-        tmpdir=$(mktemp -d /etc/systemd/system/.pmys-agent.XXXXXXXX)
-        trap 'rm -f "$tmpdir/unit"; rmdir "$tmpdir"' EXIT
-        ln -s "$vendor" "$tmpdir/unit"
-        mv -Tf "$tmpdir/unit" "$local"
+        wants=/etc/systemd/system/multi-user.target.wants/$unit
+        if [ "$(readlink -f "$wants" 2>/dev/null || :)" = "$local" ]; then
+            touch "$state/legacy-enabled"
+            ln -sfn "$vendor" "$wants"
+        fi
+        rm -f "$local"
     fi
+elif [ -f "$state/legacy-unit" ] && [ "$(readlink "$local" || :)" = "$vendor" ]; then
+    wants=/etc/systemd/system/multi-user.target.wants/$unit
+    if [ "$(readlink "$wants" 2>/dev/null || :)" = "$local" ]; then
+        ln -sfn "$vendor" "$wants"
+    fi
+    rm -f "$local"
 fi
 
 deb-systemd-helper unmask "$unit" >/dev/null
@@ -83,4 +91,4 @@ if [ -d /run/systemd/system ]; then
         esac
     fi
 fi
-rm -f "$state/install" "$state/was-running" "$state/migrating"
+rm -f "$state/install" "$state/was-running" "$state/migrating" "$state/legacy-enabled"

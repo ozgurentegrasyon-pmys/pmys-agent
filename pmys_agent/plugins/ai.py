@@ -151,9 +151,7 @@ class Plugin:
                         daemon=True,
                     ).start()
                 except Exception:
-                    self.context.logger.exception(
-                        "AI monitor could not start: %s", name
-                    )
+                    self.context.logger.exception("AI monitor could not start: %s", name)
             self.started = True
 
     def security_audit(self):
@@ -169,9 +167,7 @@ class Plugin:
         self.start()
         current = time.monotonic()
         if current - self.last_process_snapshot >= 60:
-            processes = self.module(
-                "zombie_detector"
-            ).build_process_telemetry_snapshot()
+            processes = self.module("zombie_detector").build_process_telemetry_snapshot()
             self.queue.publish(
                 "client_status",
                 {
@@ -190,7 +186,10 @@ class Plugin:
             )
             self.last_audit = current
         return {
-            "stats": self.module("utils").get_real_system_stats(),
+            "stats": {
+                **self.module("utils").get_real_system_stats(),
+                "agent_actions": ["apply_policy", "package_dependency_check", "security_audit"],
+            },
             "events": self.queue.collect(),
         }
 
@@ -213,9 +212,7 @@ class Plugin:
                 result["success"], result["output"] = self.module(
                     "package_service"
                 ).inspect_package_dependencies(payload.get("package_name"))
-                result["error"] = (
-                    "" if result["success"] else "Package inspection failed"
-                )
+                result["error"] = "" if result["success"] else "Package inspection failed"
             except Exception as exc:
                 result.update(success=False, output="", error=str(exc))
             return result

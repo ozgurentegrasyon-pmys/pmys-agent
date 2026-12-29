@@ -79,9 +79,7 @@ class PublicScopeTests(unittest.TestCase):
             ]:
                 with self.subTest(path=path), self.assertRaises(ValueError):
                     list(self.plugin.enumerate_files({"files": [str(path)]}))
-            self.assertEqual(
-                list(self.plugin.enumerate_files({"path": "HOME"})), [allowed]
-            )
+            self.assertEqual(list(self.plugin.enumerate_files({"path": "HOME"})), [allowed])
             self.assertEqual(extract_text(allowed), "synthetic")
             os.link(outside, root / "hard.txt")
             with self.assertRaises(ValueError):
@@ -150,9 +148,7 @@ class PolicyCatalogTests(unittest.TestCase):
 
         manifest = Path(policies.__file__).with_name("supported.json")
         self.assertEqual(json.loads(manifest.read_text()), sorted(policies.SUPPORTED))
-        self.assertTrue(
-            all(callable(handler) for handler in policies.SUPPORTED.values())
-        )
+        self.assertTrue(all(callable(handler) for handler in policies.SUPPORTED.values()))
 
     def test_ntp_addresses_are_unscoped_and_canonical_in_both_controls(self):
         from pmys_agent.vendor.policy.validation import NTP_CONTROLS, checked
@@ -241,7 +237,9 @@ class PolicyCatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, patch("os.fchown") as owner:
             path = Path(directory) / "motd"
             apply = hardening.banner(path)
-            params = checked("configure_message_of_the_day", None, {"banner_text": "Yetkili oturum."})
+            params = checked(
+                "configure_message_of_the_day", None, {"banner_text": "Yetkili oturum."}
+            )
             self.assertTrue(apply(None, params)[0])
             self.assertEqual(path.read_text(), "Yetkili oturum.\n")
             path.chmod(0o666)

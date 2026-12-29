@@ -54,9 +54,7 @@ def apply_cron_service_policy(username=None, param=None):
                 service_name = line.split()[0]
                 break
         if not service_name:
-            logger.error(
-                "[Cron servisi sistemde kurulu değil, politika uygulanabilir değil.]"
-            )
+            logger.error("[Cron servisi sistemde kurulu değil, politika uygulanabilir değil.]")
             return (
                 False,
                 "Cron servisi sistemde kurulu değil, politika uygulanabilir değil.",
@@ -65,9 +63,7 @@ def apply_cron_service_policy(username=None, param=None):
         run_command(["systemctl", "--now", "enable", service_name])
         status, message = check_cron_service_policy()
         if status:
-            logger.info(
-                f"[{service_name} servisi aktif hale getirildi ve enable yapıldı.]"
-            )
+            logger.info(f"[{service_name} servisi aktif hale getirildi ve enable yapıldı.]")
             return (
                 True,
                 f"{service_name} servisi aktif hale getirildi ve enable yapıldı.",
@@ -138,11 +134,7 @@ def check_cron_hourly_permissions():
         if len(parts) != 3:
             return (False, f"Beklenmeyen stat çıktısı: {output}")
         perms, uid, gid = parts
-        if (
-            perms == expected_perms
-            and uid == expected_owner
-            and (gid == expected_group)
-        ):
+        if perms == expected_perms and uid == expected_owner and (gid == expected_group):
             return (
                 True,
                 f"/etc/cron.hourly izinleri doğru ({perms}, uid={uid}, gid={gid}).",
@@ -232,12 +224,7 @@ def check_cron_weekly_permissions():
         )
         if not success:
             return (False, f"/etc/cron.weekly kontrol edilemedi: {output}")
-        parts = (
-            output.replace("Access:", "")
-            .replace("Uid:", "")
-            .replace("Gid:", "")
-            .split()
-        )
+        parts = output.replace("Access:", "").replace("Uid:", "").replace("Gid:", "").split()
         perms, uid, gid = (
             parts[0].strip("()"),
             parts[1].strip("()"),
@@ -370,10 +357,7 @@ def check_crontab_restriction():
             if not success:
                 return (False, f"/etc/cron.allow kontrol edilemedi: {output}")
             parts = (
-                output.replace("Access:", "")
-                .replace("Owner:", "")
-                .replace("Group:", "")
-                .split()
+                output.replace("Access:", "").replace("Owner:", "").replace("Group:", "").split()
             )
             perms, owner, group = (
                 parts[0].strip("()"),
@@ -405,10 +389,7 @@ def check_crontab_restriction():
             if not success:
                 return (False, f"/etc/cron.deny kontrol edilemedi: {output}")
             parts = (
-                output.replace("Access:", "")
-                .replace("Owner:", "")
-                .replace("Group:", "")
-                .split()
+                output.replace("Access:", "").replace("Owner:", "").replace("Group:", "").split()
             )
             perms, owner, group = (
                 parts[0].strip("()"),
@@ -455,9 +436,7 @@ def apply_crontab_restriction(username=None, param=None):
             logger.info(f"[CIS 2.4.1.8] crontab kısıtlamaları uygulandı: {check_msg}")
             return (True, f"crontab kısıtlamaları uygulandı: {check_msg}")
         else:
-            logger.error(
-                f"[CIS 2.4.1.8] crontab kısıtlamaları düzeltilemedi: {check_msg}"
-            )
+            logger.error(f"[CIS 2.4.1.8] crontab kısıtlamaları düzeltilemedi: {check_msg}")
             return (False, f"crontab kısıtlamaları düzeltilemedi: {check_msg}")
     except Exception as e:
         msg = f"Hata: {str(e)}"

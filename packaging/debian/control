@@ -10,4 +10,5 @@ Suggests: ca-certificates, iproute2, procps, kmod, sudo, dmidecode, tpm2-tools, 
 Installed-Size: @SIZE@
 Description: Pardus istemcileri için PMYS yönetim ajanı
  Cihaz envanteri, sistem ölçümleri, politika ve belge uyumluluğu.
- Ajan Python yorumlayıcısını ve modül kütüphanelerini paket içinde taşır.
+ Açık X11 oturumlarında kullanıcı onayıyla VNC desteği sağlar.
+ Python, TigerVNC ve gerekli kütüphaneler pakete dahildir.

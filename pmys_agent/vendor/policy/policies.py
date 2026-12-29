@@ -1,6 +1,7 @@
 from ..ai.policies import auto_lock_screen
 from ..ai.utils import get_desktop_env
 from .xfce_timeout import apply_xfce_timeout
+from . import access_rules, file_history, mount_policy
 from .controls import (
     hardening,
     apparmor,
@@ -17,7 +18,9 @@ from .controls import (
 
 def screen_timeout(username, parameters, history=None, owner=None, previous=False):
     if get_desktop_env() == "xfce":
-        return apply_xfce_timeout(username, int(parameters.get("minute", 10)), history, owner, previous)
+        return apply_xfce_timeout(
+            username, int(parameters.get("minute", 10)), history, owner, previous
+        )
     if not username:
         from ..ai.utils import get_logged_in_user
 
@@ -27,8 +30,15 @@ def screen_timeout(username, parameters, history=None, owner=None, previous=Fals
 
 SUPPORTED = {
     "apply_screensaver_timeout": screen_timeout,
+    "apply_timesyncd_service": time_synchronization.apply_timesyncd_service,
+    "apply_timesync_service": time_synchronization.apply_timesync_service,
+    "apply_umask": file_history.profile_rule,
+    "apply_root_umask": file_history.profile_rule,
+    "apply_ensure_shell_timeout": file_history.profile_rule,
+    "enforce_file_permissions": access_rules.enforce_file_permissions,
+    "enforce_mount_option": mount_policy.enforce_mount_option,
+    "check_shared_directory_permissions": access_rules.check_shared_directory_permissions,
 }
-
 
 
 SUPPORTED.update(

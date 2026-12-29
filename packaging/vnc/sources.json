@@ -1,0 +1,269 @@
+{
+  "base-files": {
+    "filename": "base-files_13.8+pardus25.2.2_all.deb",
+    "files": {},
+    "sha512": "1290b067e76aec60264fba6a32d515eff0e1f3dc7097ec5081c487d7d887724a656e965ad6ef147633c61f34322c24a7b4dc8ed1daa3f4059c0f599baf4a6386",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/b/base-files/base-files_13.8%2bpardus25.2.2_all.deb"
+  },
+  "gcc-14-base": {
+    "filename": "gcc-14-base_14.2.0-19_amd64.deb",
+    "files": {},
+    "sha512": "372defee254080b998da134bfe02ca1b8122ac28247776f7d2f3c36f1c18b2739232b6363c74d17217558e5c4326887ac2270fd642240a14eb391fd67ec532fe",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/g/gcc-14/gcc-14-base_14.2.0-19_amd64.deb"
+  },
+  "libaudit1": {
+    "filename": "libaudit1_1%3a4.0.2-2+deb13u1_amd64.deb",
+    "files": {
+      "libaudit.so.1": "usr/lib/x86_64-linux-gnu/libaudit.so.1.0.0"
+    },
+    "sha512": "8d9855915dda98da7b2c8c726cb2607e71c75d9ec14bf0331507ee9e43e2dc00e84772f425fc1ed51bb78b93bb24edbaac1dfe40cd2595c9813702c90f2d0695",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/a/audit/libaudit1_4.0.2-2%2bdeb13u1_amd64.deb"
+  },
+  "libc6": {
+    "filename": "libc6_2.41-12+deb13u6_amd64.deb",
+    "files": {
+      "ld-linux-x86-64.so.2": "usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+      "libc.so.6": "usr/lib/x86_64-linux-gnu/libc.so.6",
+      "libm.so.6": "usr/lib/x86_64-linux-gnu/libm.so.6"
+    },
+    "sha512": "e5f4fc38134ad672fcf333ed7517c83a89e16d36943ab24b654b2facfb1553515e940b6f34fa437a245a80f04aa4123f6abeeffd5d8ba19c0af9ca93b5e8921b",
+    "url": "https://depo.pardus.org.tr/guvenlik/pool/main/g/glibc/libc6_2.41-12%2bdeb13u6_amd64.deb"
+  },
+  "libcap-ng0": {
+    "filename": "libcap-ng0_0.8.5-4+b1_amd64.deb",
+    "files": {
+      "libcap-ng.so.0": "usr/lib/x86_64-linux-gnu/libcap-ng.so.0.0.0"
+    },
+    "sha512": "5c90477f653e926033b758a5b385a2e20da338d9a0b5e83a5b06394614f8a95cfa60d9ff017f5af9ff68bfb9ecfd4b21036c8c99e4023ddc73049257bb6988c9",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libc/libcap-ng/libcap-ng0_0.8.5-4%2bb1_amd64.deb"
+  },
+  "libcap2": {
+    "filename": "libcap2_1%3a2.75-10+deb13u1+b3_amd64.deb",
+    "files": {
+      "libcap.so.2": "usr/lib/x86_64-linux-gnu/libcap.so.2.75"
+    },
+    "sha512": "fe39d44b8ebb551a50a5f9e3d471c25deb40785ec00437cc85afb437e35c7d8df87c66f5135f27b29a5a603d89a8f5ad0e490db274cb4ea8b16d181c0e44102f",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libc/libcap2/libcap2_2.75-10%2bdeb13u1%2bb3_amd64.deb"
+  },
+  "libffi8": {
+    "filename": "libffi8_3.4.8-2_amd64.deb",
+    "files": {
+      "libffi.so.8": "usr/lib/x86_64-linux-gnu/libffi.so.8.1.4"
+    },
+    "sha512": "3ec19b9a5820b01fc7ba14dec7c347a2725990538997b57dd6a397852ac5373c9f2a434b841403fe24afdffc6c5d0eb13def6aa1da049a1745f7e2c824464bbf",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libf/libffi/libffi8_3.4.8-2_amd64.deb"
+  },
+  "libgcc-s1": {
+    "filename": "libgcc-s1_14.2.0-19_amd64.deb",
+    "files": {
+      "libgcc_s.so.1": "usr/lib/x86_64-linux-gnu/libgcc_s.so.1"
+    },
+    "sha512": "a772ead03f938d76c09b3efba8c77652262be015cf44a8cb881183769c5ab19138afb95125d4b9563ec682d15163df1d3d9317563cd7ac3633178f5ae81185e9",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/g/gcc-14/libgcc-s1_14.2.0-19_amd64.deb"
+  },
+  "libgmp10": {
+    "filename": "libgmp10_2%3a6.3.0+dfsg-3_amd64.deb",
+    "files": {
+      "libgmp.so.10": "usr/lib/x86_64-linux-gnu/libgmp.so.10.5.0"
+    },
+    "sha512": "dbe5c8a464a794d869b852500a109085a35488f93ce7c141a3d8143c86ef898db7f1488c7f773043e05f995e7413be18050e24a715758019b47331c4c1aa68aa",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/g/gmp/libgmp10_6.3.0%2bdfsg-3_amd64.deb"
+  },
+  "libgnutls30t64": {
+    "filename": "libgnutls30t64_3.8.9-3+deb13u4_amd64.deb",
+    "files": {
+      "libgnutls.so.30": "usr/lib/x86_64-linux-gnu/libgnutls.so.30.40.3"
+    },
+    "sha512": "7c2ce59b4739620179f860cc8501d82056c47ecc01f0fcd7d4178cb0fb307881d7033bc6568e6ab82c624f3e0e99a85dc954218df7317a161c7026dbd9ce3136",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/g/gnutls28/libgnutls30t64_3.8.9-3%2bdeb13u4_amd64.deb"
+  },
+  "libhogweed6t64": {
+    "filename": "libhogweed6t64_3.10.1-1_amd64.deb",
+    "files": {
+      "libhogweed.so.6": "usr/lib/x86_64-linux-gnu/libhogweed.so.6.10"
+    },
+    "sha512": "d9d127aefef45df44f33145b75449ae30a7e20b674e9d4425af4cffd2bada7b32c5bd0c25429471f61949c4a96311e68d2e91f593334211f5d945c765c347c14",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/n/nettle/libhogweed6t64_3.10.1-1_amd64.deb"
+  },
+  "libidn2-0": {
+    "filename": "libidn2-0_2.3.8-2_amd64.deb",
+    "files": {
+      "libidn2.so.0": "usr/lib/x86_64-linux-gnu/libidn2.so.0.4.0"
+    },
+    "sha512": "0916f93e1f9a5b52aee44413db73e2f56a45cf3bbde4f6900dc1a5e8643704fb887ecdd464da4d1838526ff44b19abf82d869b8a5ed1234b3c4d9f1cd3d796af",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libi/libidn2/libidn2-0_2.3.8-2_amd64.deb"
+  },
+  "libjpeg62-turbo": {
+    "filename": "libjpeg62-turbo_1%3a2.1.5-4_amd64.deb",
+    "files": {
+      "libjpeg.so.62": "usr/lib/x86_64-linux-gnu/libjpeg.so.62.3.0"
+    },
+    "sha512": "ee4cd5ccade9e0a4137889c8ebf610fddd3204db0f41833147ccaa9a151ae6aa8c0b60454b478c15ab1159cc2748d628a61fcafd4c4f1c6e9f8cf362b712c991",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libj/libjpeg-turbo/libjpeg62-turbo_2.1.5-4_amd64.deb"
+  },
+  "libnettle8t64": {
+    "filename": "libnettle8t64_3.10.1-1_amd64.deb",
+    "files": {
+      "libnettle.so.8": "usr/lib/x86_64-linux-gnu/libnettle.so.8.10"
+    },
+    "sha512": "947bcdd2e52f46cd5bab0f0ca883ce945d712dcf56d08647fe335dadd98123c9ec2be3f91ca07b2fac4ac877555b445bacc29b7b724917cbcd1fa35fb9c5f8f0",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/n/nettle/libnettle8t64_3.10.1-1_amd64.deb"
+  },
+  "libp11-kit0": {
+    "filename": "libp11-kit0_0.25.5-3_amd64.deb",
+    "files": {
+      "libp11-kit.so.0": "usr/lib/x86_64-linux-gnu/libp11-kit.so.0.4.1"
+    },
+    "sha512": "eda7e5f3420520e8159726afe2078f5286c50e24028d8f063edb09d34aa702f0f9f0d9d25c21502e2a4690d7b872a1edf04b375ef4f9b14dfc753fb7c4309912",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/p/p11-kit/libp11-kit0_0.25.5-3_amd64.deb"
+  },
+  "libpam0g": {
+    "filename": "libpam0g_1.7.0-5_amd64.deb",
+    "files": {
+      "libpam.so.0": "usr/lib/x86_64-linux-gnu/libpam.so.0.85.1"
+    },
+    "sha512": "3abe0ea31a0dacea7cc1783a80e96fe251af493debbc568f992be0d2a881d381da7f9ca0fdc9f6d5bffbd99e796677666d3e9d742725ea6f4b9da24abd4b2f6d",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/p/pam/libpam0g_1.7.0-5_amd64.deb"
+  },
+  "libpixman-1-0": {
+    "filename": "libpixman-1-0_0.44.0-3_amd64.deb",
+    "files": {
+      "libpixman-1.so.0": "usr/lib/x86_64-linux-gnu/libpixman-1.so.0.44.0"
+    },
+    "sha512": "95daec7e6d429d7960b6a345401e675ac34e490abadb2016b409cfb8a4e2438c586fcc93c6c1b1b36b0f7ac18a69097eeaec2654f5fa70b0b2532d0278130bab",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/p/pixman/libpixman-1-0_0.44.0-3_amd64.deb"
+  },
+  "libstdc++6": {
+    "filename": "libstdc++6_14.2.0-19_amd64.deb",
+    "files": {
+      "libstdc++.so.6": "usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33"
+    },
+    "sha512": "604bf6e4c810b083402b609a464fd86dcd55c5d0c7dedf00ae4543470eeb423f03589b6dc1c3f0dad28b9b7f4fa1aa9f24be265d56a9df2517d230183c50ec17",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/g/gcc-14/libstdc%2b%2b6_14.2.0-19_amd64.deb"
+  },
+  "libsystemd0": {
+    "filename": "libsystemd0_257.13-1~deb13u1_amd64.deb",
+    "files": {
+      "libsystemd.so.0": "usr/lib/x86_64-linux-gnu/libsystemd.so.0.40.0"
+    },
+    "sha512": "125a810fb58e17ae09716042e0b8dabfb1943350927061b2623d3f274e959e3580fcf72301268c108668470e5c80f81b847b37eaeeb3255c9fdb6d4d263ae655",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/s/systemd/libsystemd0_257.13-1%7edeb13u1_amd64.deb"
+  },
+  "libtasn1-6": {
+    "filename": "libtasn1-6_4.20.0-2+deb13u1_amd64.deb",
+    "files": {
+      "libtasn1.so.6": "usr/lib/x86_64-linux-gnu/libtasn1.so.6.6.4"
+    },
+    "sha512": "dbce58a92b174581b56b7f01c3ed36bb4b34c14dc1a77a43c6d69bcd4dfc397bb88420a41708b80b462ba291745f332cd5fcded45c64a479a0706aa8672d96c2",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libt/libtasn1-6/libtasn1-6_4.20.0-2%2bdeb13u1_amd64.deb"
+  },
+  "libunistring5": {
+    "filename": "libunistring5_1.3-2_amd64.deb",
+    "files": {
+      "libunistring.so.5": "usr/lib/x86_64-linux-gnu/libunistring.so.5.2.0"
+    },
+    "sha512": "a35e4b4cd06c5ad954d3f259add24c4056364b740cc4152f90d89395a20c050e496ff4b38dd6ff9a054d1320965d2e267008fd330016e4ac401004a622d1b13f",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libu/libunistring/libunistring5_1.3-2_amd64.deb"
+  },
+  "libx11-6": {
+    "filename": "libx11-6_2%3a1.8.12-1_amd64.deb",
+    "files": {
+      "libX11.so.6": "usr/lib/x86_64-linux-gnu/libX11.so.6.4.0"
+    },
+    "sha512": "3cdb7cbac4435ee337056e93bb5a2435deaf73d118cb2050485a41f9421e23c3740453a921ccfeb6a13fa0a124b461699a980bf7068cf72ef17d4c569329fa8d",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libx/libx11/libx11-6_1.8.12-1_amd64.deb"
+  },
+  "libxau6": {
+    "filename": "libxau6_1%3a1.0.11-1_amd64.deb",
+    "files": {
+      "libXau.so.6": "usr/lib/x86_64-linux-gnu/libXau.so.6.0.0"
+    },
+    "sha512": "53b52699aa2491c2bf8c55af16110cad39650cb4a8179ce36580dc67c4e8394f3e842efeaf2b8de51da477fc0b85b0b226184fd8bd0d6c1c72ac4c8344b54eb2",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libx/libxau/libxau6_1.0.11-1_amd64.deb"
+  },
+  "libxcb1": {
+    "filename": "libxcb1_1.17.0-2+b1_amd64.deb",
+    "files": {
+      "libxcb.so.1": "usr/lib/x86_64-linux-gnu/libxcb.so.1.1.0"
+    },
+    "sha512": "84295eec08bbd8bf31b8f9d02dc97e64bb6e45dfc83f6cba8f1e2890ea5aad478049bead57d233cf4794b8535edd7d76fea4d9f1d08fc142bd4337ef87d9e669",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libx/libxcb/libxcb1_1.17.0-2%2bb1_amd64.deb"
+  },
+  "libxdamage1": {
+    "filename": "libxdamage1_1%3a1.1.6-1+b2_amd64.deb",
+    "files": {
+      "libXdamage.so.1": "usr/lib/x86_64-linux-gnu/libXdamage.so.1.1.0"
+    },
+    "sha512": "27af39202b54da7f8bd26710c0aa2158cbfde35481f4239e6fe1d50f141e99a49a3923d52d40e279fd8b2d6ecab6dd44b07a1714b7a6c7c21531707ded4771c9",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libx/libxdamage/libxdamage1_1.1.6-1%2bb2_amd64.deb"
+  },
+  "libxdmcp6": {
+    "filename": "libxdmcp6_1%3a1.1.5-1_amd64.deb",
+    "files": {
+      "libXdmcp.so.6": "usr/lib/x86_64-linux-gnu/libXdmcp.so.6.0.0"
+    },
+    "sha512": "6e90e7a5cc0cf6a3cda95570f4912af3710208fec94525a37708d816c00390f9ecbdd264414386b859382ffceaf611758d56009139ef11691b81e0f37719dc40",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libx/libxdmcp/libxdmcp6_1.1.5-1_amd64.deb"
+  },
+  "libxext6": {
+    "filename": "libxext6_2%3a1.3.4-1+b3_amd64.deb",
+    "files": {
+      "libXext.so.6": "usr/lib/x86_64-linux-gnu/libXext.so.6.4.0"
+    },
+    "sha512": "c6a6ff51eb88dd38e00b1e385fb05a854c24c2f60af2e9e2540e754438902fd72bee6cb23a8b55ad3028c6f3d3b603f7fa82999ef1bb2653235d8aa28ade7cd2",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libx/libxext/libxext6_1.3.4-1%2bb3_amd64.deb"
+  },
+  "libxfixes3": {
+    "filename": "libxfixes3_1%3a6.0.0-2+b4_amd64.deb",
+    "files": {
+      "libXfixes.so.3": "usr/lib/x86_64-linux-gnu/libXfixes.so.3.1.0"
+    },
+    "sha512": "b352ba37f0010253e8ae2c5378e569239e30297e7be82075ec3a26812a2d68aeecf691a15e764338a04bc77663e2b370d4a410c564775cf5b785e102fdfe679c",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libx/libxfixes/libxfixes3_6.0.0-2%2bb4_amd64.deb"
+  },
+  "libxrandr2": {
+    "filename": "libxrandr2_2%3a1.5.4-1+b3_amd64.deb",
+    "files": {
+      "libXrandr.so.2": "usr/lib/x86_64-linux-gnu/libXrandr.so.2.2.0"
+    },
+    "sha512": "2c2dcab320a5e5576c7115865bb7237a22f4a31a93a1da7cdb868a854ac50ef7c7a6dee18540525feddf76a952ef602ae34dafb0fb9e221630b2f51de7e0cb6f",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libx/libxrandr/libxrandr2_1.5.4-1%2bb3_amd64.deb"
+  },
+  "libxrender1": {
+    "filename": "libxrender1_1%3a0.9.12-1_amd64.deb",
+    "files": {
+      "libXrender.so.1": "usr/lib/x86_64-linux-gnu/libXrender.so.1.3.0"
+    },
+    "sha512": "ef24ffe1015af7edbb4cdd168ce4e853447d6dfd7b3c19d802f10d525867bfdb91b49a65198d7821f63deb3638deef482eb360ec5025d94f06aa295e246706a6",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libx/libxrender/libxrender1_0.9.12-1_amd64.deb"
+  },
+  "libxtst6": {
+    "filename": "libxtst6_2%3a1.2.5-1_amd64.deb",
+    "files": {
+      "libXtst.so.6": "usr/lib/x86_64-linux-gnu/libXtst.so.6.1.0"
+    },
+    "sha512": "c009784243df4c1af894585253400776c51f1d3bc504c09e1ce8d2190d8d31e42485a7ed08702f3a01dcfcd7a772fe7784dd6385b78b1660d6c6e57c838baa17",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/libx/libxtst/libxtst6_1.2.5-1_amd64.deb"
+  },
+  "tigervnc-scraping-server": {
+    "filename": "tigervnc-scraping-server_1.15.0+dfsg-2.1~deb13u1_amd64.deb",
+    "files": {
+      "X0tigervnc": "usr/bin/X0tigervnc"
+    },
+    "sha512": "4fe5659d2d2f40a0b174df64724c2da9a8db37cb49e5e341a8e7a53447e7d96eddff5588e05ec26bc421ec32ad322cd72bb3931e81a26aa9eee78262021cdde2",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/t/tigervnc/tigervnc-scraping-server_1.15.0%2bdfsg-2.1%7edeb13u1_amd64.deb"
+  },
+  "websockets": {
+    "filename": "websockets-15.0.1-py3-none-any.whl",
+    "sha256": "f7a866fbc1e97b5c617ee4116daaa09b722101d4a3c170c787450ba409f9736f",
+    "url": "https://files.pythonhosted.org/packages/fa/a8/5b41e0da817d64113292ab1f8247140aac61cbf6cfd085d6a0fa77f4984f/websockets-15.0.1-py3-none-any.whl"
+  },
+  "zlib1g": {
+    "filename": "zlib1g_1%3a1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb",
+    "files": {
+      "libz.so.1": "usr/lib/x86_64-linux-gnu/libz.so.1.3.1"
+    },
+    "sha512": "c8746ebcfc6ac219294004dd20aa46362362a3ee39c19b7c8cee19ef895d0503436c0ee3a1ee49f66fa2586317fc0cefa950d0110914dafd5cdf5f9d37b8a1d2",
+    "url": "https://depo.pardus.org.tr/pardus/pool/main/z/zlib/zlib1g_1.3.dfsg%2breally1.3.1-1%2bdeb13u1_amd64.deb"
+  }
+}

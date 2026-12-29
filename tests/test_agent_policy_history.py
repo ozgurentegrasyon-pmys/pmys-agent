@@ -48,17 +48,11 @@ class PolicyHistoryTests(unittest.TestCase):
         self.assertEqual(self.values, {self.ac: 10, self.battery: 10})
 
         plugin = Plugin(SimpleNamespace(data_dir=self.root))
-        with patch.object(
-            xfce_timeout, "session", side_effect=ValueError("oturum kapalı")
-        ):
+        with patch.object(xfce_timeout, "session", side_effect=ValueError("oturum kapalı")):
             result = plugin.execute("apply_policies", {"policies": {}})
         self.assertFalse(result["success"])
-        self.assertEqual(
-            [r["id"] for r in json.loads(plugin.state_file.read_text())], [57]
-        )
-        with patch.object(
-            xfce_timeout, "session", return_value=(1000, "fixture", self.xfconf)
-        ):
+        self.assertEqual([r["id"] for r in json.loads(plugin.state_file.read_text())], [57])
+        with patch.object(xfce_timeout, "session", return_value=(1000, "fixture", self.xfconf)):
             result = plugin.execute("apply_policies", {"policies": {}})
         self.assertTrue(result["success"])
         self.assertEqual(result["results"][0]["policy_id"], 57)
@@ -78,16 +72,12 @@ class PolicyHistoryTests(unittest.TestCase):
             "parameters": {"directory": "/first", "permissions": "750"},
         }
         self.assertNotEqual(assignment_key(a), assignment_key({**a, "id": 2}))
-        self.assertNotEqual(
-            assignment_key(a), assignment_key({**a, "username": "other"})
-        )
+        self.assertNotEqual(assignment_key(a), assignment_key({**a, "username": "other"}))
         self.assertNotEqual(
             assignment_key(a),
             assignment_key({**a, "parameters": {"directory": "/other"}}),
         )
         self.assertEqual(
             assignment_key(a),
-            assignment_key(
-                {**a, "parameters": {"directory": "/first", "permissions": "700"}}
-            ),
+            assignment_key({**a, "parameters": {"directory": "/first", "permissions": "700"}}),
         )

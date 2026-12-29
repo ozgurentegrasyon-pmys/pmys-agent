@@ -46,18 +46,14 @@ class State:
             database.close()
 
     def encode(self, value):
-        return self.cipher.encrypt(
-            json.dumps(value, ensure_ascii=False, allow_nan=False).encode()
-        )
+        return self.cipher.encrypt(json.dumps(value, ensure_ascii=False, allow_nan=False).encode())
 
     def decode(self, value):
         return json.loads(self.cipher.decrypt(value))
 
     def get(self, key, default=None):
         with self.connection() as database:
-            row = database.execute(
-                "SELECT value FROM metadata WHERE key=?", (key,)
-            ).fetchone()
+            row = database.execute("SELECT value FROM metadata WHERE key=?", (key,)).fetchone()
         return json.loads(row["value"]) if row else default
 
     def put(self, key, value):
@@ -71,9 +67,7 @@ class State:
         owner = {"server_url": server_url.rstrip("/"), "device_id": device_id}
         with self.connection() as database:
             database.execute("BEGIN IMMEDIATE")
-            row = database.execute(
-                "SELECT value FROM metadata WHERE key='owner'"
-            ).fetchone()
+            row = database.execute("SELECT value FROM metadata WHERE key='owner'").fetchone()
             if row and json.loads(row["value"]) != owner:
                 pending = database.execute(
                     "SELECT COUNT(*) FROM tasks WHERE state != 'acknowledged'"
@@ -127,9 +121,7 @@ class State:
 
     def recover(self):
         with self.connection() as database:
-            rows = database.execute(
-                "SELECT id FROM tasks WHERE state='executing'"
-            ).fetchall()
+            rows = database.execute("SELECT id FROM tasks WHERE state='executing'").fetchall()
             for row in rows:
                 failure = {
                     "success": False,

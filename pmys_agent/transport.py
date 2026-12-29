@@ -1,5 +1,19 @@
+from pathlib import Path
 from urllib.parse import urlsplit
 import requests
+
+
+PANEL_CERTIFICATES = (
+    Path("/etc/pmys-agent/support-ca.crt"),
+    Path("/opt/pmys-agent/vnc/panel-ca.crt"),
+)
+
+
+def panel_certificate(url):
+    address = urlsplit(url)
+    if address.scheme == "https" and address.port == 8443:
+        return next((str(path) for path in PANEL_CERTIFICATES if path.is_file()), None)
+    return None
 
 
 class TransportError(RuntimeError):
@@ -37,6 +51,7 @@ class Transport:
                 headers=headers,
                 timeout=(10, timeout),
                 allow_redirects=False,
+                verify=panel_certificate(self.server_url) or True,
             )
         except requests.RequestException as error:
             raise TransportError(0, "PMYS sunucusuna ulaşılamadı.") from error

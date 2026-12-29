@@ -31,6 +31,12 @@ class ScanScopeTests(TestCase):
     def scan(self, path):
         return self.agent.execute("start-scan", {"path": path})
 
+    def test_unsupported_file_is_not_reported_as_permission_error(self):
+        file = self.first / "ornek.csv"
+        file.write_text("örnek")
+        with self.assertRaisesRegex(ValueError, "Dosya biçimi desteklenmiyor"):
+            self.scan(str(file))
+
     def test_unknown_target_does_not_replace_watch(self):
         self.scan("BELGELER")
         for target in ("INDIRILENLER", str(self.root / "yanlis")):
@@ -82,10 +88,48 @@ class ScopeClassificationTests(TestCase):
         found = self.analyzer.analyze(content, 1)
         self.assertEqual([row["entity"] for row in found], ["IP_ADDRESS"])
 
+    def test_neutral_office_terms_do_not_raise_competition_alerts(self):
+        for text in (
+            "Toplantı gündemi ve haftalık çalışma takvimi.",
+            "Grup toplantısı için mesaj gönderildi.",
+            "Rakip takım toplantıya zamanında geldi.",
+            "Telefon görüşmesi sonrasında karar ve protokol arşivlendi.",
+            "Dosya paylaşım ayarları ve WhatsApp bildirimleri.",
+            "İhale için teklif belgelerini güncelleyin.",
+            "Fiyat listesi ve maliyet hesabı ektedir.",
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(self.analyzer.analyze(text, 2))
+
+    def test_risky_language_survives_context_filter(self):
+        for text in (
+            "Rakiplerle fiyat konusunda anlaşalım.",
+            "Fiyatları sabitleyelim.",
+            "Pazarı paylaşalım.",
+            "Rakip firmalarla ihale tekliflerini paylaşmak",
+            "FİYAT SABİTLEME",
+            "Bölge paylaşımı",
+            "Müşteri paylaşımı",
+            "Rakipler arasında gizli anlaşma",
+            "İhalede danışıklı teklif",
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(self.analyzer.analyze(text, 2))
+        self.assertEqual(
+            len(
+                self.analyzer.analyze(
+                    "Toplantı notlarında fiyat sabitleme ve pazar paylaşımı var.", 2
+                )
+            ),
+            2,
+        )
+
     def test_compound_risk_phrase_is_counted_once(self):
         text = "FİYAT SABİTLEME ve pazar paylaşımı"
         result = self.analyzer.analyze(text, 2)
-        self.assertEqual([text[r["start"]:r["end"]] for r in result], ["FİYAT SABİTLEME", "pazar paylaşımı"])
+        self.assertEqual(
+            [text[r["start"] : r["end"]] for r in result], ["FİYAT SABİTLEME", "pazar paylaşımı"]
+        )
         self.assertEqual(self.analyzer.analyze("Biyometrik ölçüm", 1)[0]["entity"], "KVKK_HASSAS")
 
 
@@ -93,12 +137,20 @@ class ScanModelResponseTests(TestCase):
     def test_missing_truncated_and_invalid_decisions_are_rejected(self):
         from pmys_agent.vendor.compliance.ai_engine import assessment
 
-        for raw in ('{"compliance_score":75,', '{}', '{"compliance_score":false,"risk_level":"low"}',
-                    '{"compliance_score":60,"risk_level":"?"}', '{"compliance_score":101,"risk_level":"high"}'):
+        for raw in (
+            '{"compliance_score":75,',
+            "{}",
+            '{"compliance_score":false,"risk_level":"low"}',
+            '{"compliance_score":60,"risk_level":"?"}',
+            '{"compliance_score":101,"risk_level":"high"}',
+        ):
             with self.assertRaises(ValueError):
                 assessment(raw, "rekabet")
         with self.assertRaises(ValueError):
-            assessment('{"compliance_score":75,"contains_pii":"yes","compliance_label":"compliant"}', "kvkk")
+            assessment(
+                '{"compliance_score":75,"contains_pii":"yes","compliance_label":"compliant"}',
+                "kvkk",
+            )
 
     def test_findings_and_clear_documents_are_distinct(self):
         from pmys_agent.vendor.compliance.ai_engine import assessment
@@ -122,6 +174,7 @@ class ScanModelResponseTests(TestCase):
             plugin = Plugin(SimpleNamespace(data_dir=tmp))
             plugin.load_model = Mock()
             from pmys_agent.vendor.compliance.pii_analyzer import BasicPIIAnalyzer
+
             plugin.analyzer = BasicPIIAnalyzer()
             plugin.analyzer.spacy_nlp = None
             with patch.object(ai_engine, "advanced_check", return_value=[]):

@@ -46,16 +46,12 @@ def apply_password_hashing_algorithm(username=None, param=None):
         ok, msg = check_password_hashing_algorithm((expected_algorithm,))
         if ok:
             return (True, f"ENCRYPT_METHOD zaten uygun: {msg}")
-        logger.info(
-            f"[APPLY][password_hashing_algorithm] Uyumsuz: {msg} → Düzeltiliyor..."
-        )
+        logger.info(f"[APPLY][password_hashing_algorithm] Uyumsuz: {msg} → Düzeltiliyor...")
         login_defs = "/etc/login.defs"
         backup_file = f"{login_defs}.bak"
         try:
             shutil.copy(login_defs, backup_file)
-            logger.info(
-                f"[APPLY][password_hashing_algorithm] Yedek oluşturuldu: {backup_file}"
-            )
+            logger.info(f"[APPLY][password_hashing_algorithm] Yedek oluşturuldu: {backup_file}")
         except Exception as e:
             logger.warning(f"[APPLY][password_hashing_algorithm] Yedekleme hatası: {e}")
         new_lines = []
@@ -88,9 +84,7 @@ def apply_password_hashing_algorithm(username=None, param=None):
                 f"ENCRYPT_METHOD başarıyla {expected_algorithm} olarak ayarlandı.",
             )
         else:
-            logger.error(
-                f"[APPLY][password_hashing_algorithm] Doğrulama başarısız: {msg2}"
-            )
+            logger.error(f"[APPLY][password_hashing_algorithm] Doğrulama başarısız: {msg2}")
             return (False, f"Ayar sonrası doğrulama başarısız: {msg2}")
     except Exception as e:
         msg = f"Hata: {str(e)}"
@@ -121,9 +115,7 @@ def apply_ensure_nologin_not_in_shells(username=None, param=None):
         command = ["sed", "-i", "/nologin/d", "/etc/shells"]
         success, output = run_command(command)
         if success:
-            logger.info(
-                "[APPLY][5.4.3.1] /etc/shells dosyasından 'nologin' kaldırıldı."
-            )
+            logger.info("[APPLY][5.4.3.1] /etc/shells dosyasından 'nologin' kaldırıldı.")
             return (True, "/etc/shells dosyasından 'nologin' kaldırıldı.")
         else:
             logger.error(f"[APPLY][5.4.3.1] Düzenleme başarısız: {output}")

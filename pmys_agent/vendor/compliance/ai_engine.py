@@ -8,11 +8,11 @@ def model_grammar(scan_mode):
 
     if scan_mode == "kvkk":
         fields = (
-            ('contains_pii', ('true', 'false')),
-            ('compliance_label', ('"compliant"', '"non_compliant"')),
+            ("contains_pii", ("true", "false")),
+            ("compliance_label", ('"compliant"', '"non_compliant"')),
         )
     else:
-        fields = (('risk_level', ('"high"', '"medium"', '"low"')),)
+        fields = (("risk_level", ('"high"', '"medium"', '"low"')),)
     parts = []
     for key, values in fields:
         prefix = ("{" if not parts else ",") + json.dumps(key) + ":"
@@ -124,7 +124,8 @@ def assessment(result, scan_mode):
             return None
         reason = (
             "Metinde kişisel veri tespit edildi."
-            if pii else "Metin, kişisel verilerin korunması açısından incelenmelidir."
+            if pii
+            else "Metin, kişisel verilerin korunması açısından incelenmelidir."
         )
     return {
         "entity": "REKABET_IHLALI" if scan_mode == "rekabet" else "KVKK_IHLALI",

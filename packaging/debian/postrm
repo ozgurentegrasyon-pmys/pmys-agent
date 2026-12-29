@@ -8,10 +8,13 @@ vendor=/lib/systemd/system/$unit
 
 case "$1" in
     abort-install|abort-upgrade)
-        if [ -f "$state/migrating" ] && [ -f "$state/legacy-unit" ] && [ "$(readlink "$local" || :)" = "$vendor" ]; then
+        if [ -f "$state/migrating" ] && [ -f "$state/legacy-unit" ] && { [ ! -e "$local" ] || [ "$(readlink "$local" || :)" = "$vendor" ]; }; then
             cp --remove-destination -p "$state/legacy-unit" "$local"
+            if [ -f "$state/legacy-enabled" ]; then
+                ln -sfn "$local" "/etc/systemd/system/multi-user.target.wants/$unit"
+            fi
         fi
-        rm -f "$state/install" "$state/migrating" ;;
+        rm -f "$state/install" "$state/migrating" "$state/legacy-enabled" ;;
     remove)
         rm -f "$state/was-running" "$state/install" ;;
     purge)
@@ -21,7 +24,7 @@ case "$1" in
         if command -v deb-systemd-helper >/dev/null; then
             deb-systemd-helper purge "$unit" >/dev/null
         fi
-        rm -f "$state/install" "$state/install.tmp" "$state/was-running" "$state/migrating" "$state/legacy-unit" "$state/legacy-unit.tmp"
+        rm -f "$state/install" "$state/install.tmp" "$state/was-running" "$state/migrating" "$state/legacy-unit" "$state/legacy-unit.tmp" "$state/legacy-enabled"
         if [ -d "$state" ]; then rmdir --ignore-fail-on-non-empty "$state"; fi ;;
     *) exit 0 ;;
 esac

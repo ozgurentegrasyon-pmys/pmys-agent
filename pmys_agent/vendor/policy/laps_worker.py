@@ -18,10 +18,7 @@ def password_is_active(username):
     result = _run(["passwd", "-S", username])
     fields = result.stdout.decode(errors="replace").split()
     return (
-        result.returncode == 0
-        and len(fields) >= 2
-        and fields[0] == username
-        and fields[1] == "P"
+        result.returncode == 0 and len(fields) >= 2 and fields[0] == username and fields[1] == "P"
     )
 
 
@@ -38,9 +35,7 @@ def set_password_age(username: str, rotation_days: int, enforce_max_age: bool):
         raise RuntimeError("Yerel parola yaşı ayarlanamadı.")
 
 
-def generate_password(
-    length=16, use_upper=True, use_lower=True, use_digits=True, use_symbols=True
-):
+def generate_password(length=16, use_upper=True, use_lower=True, use_digits=True, use_symbols=True):
     pools, must = ([], [])
     if use_upper:
         pools.append(string.ascii_uppercase)

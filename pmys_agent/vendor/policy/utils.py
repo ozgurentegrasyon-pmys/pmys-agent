@@ -1,6 +1,5 @@
-import pwd
-
 import grp
+import pwd
 
 
 def get_username(uid):
@@ -35,9 +34,7 @@ def run_command(cmd, timeout=30):
     if not cmd or cmd[0] not in TOOLS:
         raise ValueError("Desteklenmeyen sistem aracı.")
     try:
-        result = subprocess.run(
-            cmd, capture_output=True, text=True, timeout=timeout, check=False
-        )
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
         return result.returncode == 0, (result.stdout + result.stderr).strip()
     except (OSError, subprocess.SubprocessError) as exc:
         return False, type(exc).__name__

@@ -98,19 +98,11 @@ class TimeoutHistory:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS owners (uid INTEGER NOT NULL, assignment TEXT NOT NULL, PRIMARY KEY (uid, assignment))"
             )
-            row = db.execute(
-                "SELECT username FROM originals WHERE uid=?", (uid,)
-            ).fetchone()
+            row = db.execute("SELECT username FROM originals WHERE uid=?", (uid,)).fetchone()
             if row is None:
-                seen = db.execute(
-                    "SELECT 1 FROM owners WHERE assignment=?", (owner,)
-                ).fetchone()
-                original = (
-                    None if previous and not seen else json.dumps(read_values(execute))
-                )
-                db.execute(
-                    "INSERT INTO originals VALUES (?, ?, ?)", (uid, username, original)
-                )
+                seen = db.execute("SELECT 1 FROM owners WHERE assignment=?", (owner,)).fetchone()
+                original = None if previous and not seen else json.dumps(read_values(execute))
+                db.execute("INSERT INTO originals VALUES (?, ?, ?)", (uid, username, original))
             elif row[0] != username:
                 raise ValueError("Kaydedilen XFCE kullanıcısı oturumla eşleşmiyor.")
             db.execute("INSERT OR IGNORE INTO owners VALUES (?, ?)", (uid, owner))
@@ -125,20 +117,14 @@ class TimeoutHistory:
                 return ()
             return tuple(
                 row[0]
-                for row in db.execute(
-                    "SELECT DISTINCT assignment FROM owners ORDER BY assignment"
-                )
+                for row in db.execute("SELECT DISTINCT assignment FROM owners ORDER BY assignment")
             )
 
     def contains(self, owner):
         if not self.path.exists():
             return False
         with closing(sqlite3.connect(self.path)) as db:
-            return bool(
-                db.execute(
-                    "SELECT 1 FROM owners WHERE assignment=?", (owner,)
-                ).fetchone()
-            )
+            return bool(db.execute("SELECT 1 FROM owners WHERE assignment=?", (owner,)).fetchone())
 
     def restore(self, owner):
         if not self.contains(owner):
@@ -167,9 +153,7 @@ class TimeoutHistory:
                         if not success:
                             return False, message
                         db.execute("DELETE FROM originals WHERE uid=?", (uid,))
-                    db.execute(
-                        "DELETE FROM owners WHERE uid=? AND assignment=?", (uid, owner)
-                    )
+                    db.execute("DELETE FROM owners WHERE uid=? AND assignment=?", (uid, owner))
         return True, "XFCE ekran politikası kaldırıldı."
 
 

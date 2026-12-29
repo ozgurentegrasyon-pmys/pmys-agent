@@ -24,11 +24,7 @@ def get_installed_package_version(package_name: str):
             None,
         )
         version_line = next(
-            (
-                policy_line
-                for policy_line in lines
-                if policy_line.startswith("Version:")
-            ),
+            (policy_line for policy_line in lines if policy_line.startswith("Version:")),
             None,
         )
         if not status_line or "install ok installed" not in status_line:
@@ -163,18 +159,12 @@ def check_libpam_pwquality():
             None,
         )
         version_line = next(
-            (
-                policy_line
-                for policy_line in lines
-                if policy_line.startswith("Version:")
-            ),
+            (policy_line for policy_line in lines if policy_line.startswith("Version:")),
             None,
         )
         if not status_line or "install ok installed" not in status_line:
             return (False, f"{package} kurulu değil.")
-        version = (
-            version_line.split(":", 1)[1].strip() if version_line else "bilinmiyor"
-        )
+        version = version_line.split(":", 1)[1].strip() if version_line else "bilinmiyor"
         return (True, f"{package} kurulu. Versiyon: {version}")
     except subprocess.CalledProcessError:
         return (False, f"{package} bulunamadı.")
@@ -271,9 +261,7 @@ def check_pam_faillock_enabled():
             else:
                 missing_items.append(f"{key} ({data['file']})")
         if all(results.values()):
-            logger.info(
-                "[CIS 5.3.2.2][CHECK] Başarılı: pam_faillock tüm kuralları mevcut."
-            )
+            logger.info("[CIS 5.3.2.2][CHECK] Başarılı: pam_faillock tüm kuralları mevcut.")
             return (True, "pam_faillock etkin ve yapılandırılmış.")
         else:
             msg = "Eksik konfigürasyonlar: " + ", ".join(missing_items)
@@ -298,9 +286,7 @@ def apply_pam_faillock(username=None, param=None):
             f.write(faillock_content)
         with open(path_notify, "w", encoding="utf-8") as f:
             f.write(faillock_notify_content)
-        logger.info(
-            "[APPLY] Profil dosyaları oluşturuldu. pam-auth-update çalıştırılıyor..."
-        )
+        logger.info("[APPLY] Profil dosyaları oluşturuldu. pam-auth-update çalıştırılıyor...")
         cmd_update = ["pam-auth-update", "--enable", "faillock", "faillock_notify"]
         success, output = run_command(cmd_update)
         if not success:
@@ -335,9 +321,7 @@ def check_pam_pwquality():
             if re.match("^\\s*#", line):
                 continue
             if "pam_pwquality.so" in line:
-                logger.info(
-                    "[check_pam_pwquality] pam_pwquality.so modülü zaten etkin."
-                )
+                logger.info("[check_pam_pwquality] pam_pwquality.so modülü zaten etkin.")
                 return (True, "pam_pwquality.so modülü etkin.")
         logger.warning("[check_pam_pwquality] pam_pwquality.so modülü etkin değil.")
         return (False, "pam_pwquality.so modülü etkin değil.")
@@ -432,9 +416,7 @@ def apply_pwhistory(username=None, param=None):
         with open(PWHISTORY_PROFILE_PATH, "w", encoding="utf-8") as f:
             f.write(profile_content + "\n")
         logger.info(f"[apply_pwhistory] Profil oluşturuldu: {PWHISTORY_PROFILE_PATH}")
-        success, output = run_command(
-            ["pam-auth-update", "--enable", PWHISTORY_PROFILE_NAME]
-        )
+        success, output = run_command(["pam-auth-update", "--enable", PWHISTORY_PROFILE_NAME])
         if not success:
             return (False, f"pam-auth-update çalıştırılamadı: {output}")
         is_enabled, msg = check_pwhistory_enabled()
@@ -535,9 +517,7 @@ def apply_root_account_lock(username=None, param=None):
                     txt = pf.read().splitlines()
                 cleaned = []
                 for ln in txt:
-                    parts = [
-                        p for p in ln.split() if not p.startswith("root_unlock_time=")
-                    ]
+                    parts = [p for p in ln.split() if not p.startswith("root_unlock_time=")]
                     cleaned.append(" ".join(parts))
                 with open(fpath, "w") as pf:
                     pf.write("\n".join(cleaned) + "\n")
@@ -613,9 +593,7 @@ def apply_pw_complexity(username=None, param=None):
         ok, msg = check_pw_complexity(param)
         if ok:
             return (True, f"Zaten uyumlu: {msg}")
-        run_command(
-            ["sed", "-ri", "/^\\s*(minclass|[dulo]credit)\\s*=/d", PWQUALITY_CONF]
-        )
+        run_command(["sed", "-ri", "/^\\s*(minclass|[dulo]credit)\\s*=/d", PWQUALITY_CONF])
         os.makedirs("/etc/security/pwquality.conf.d/", exist_ok=True)
         with open(PWQUALITY_CONF_D, "w") as f:
             for key in ["minclass", "dcredit", "ucredit", "lcredit", "ocredit"]:
@@ -639,9 +617,7 @@ def apply_pw_complexity(username=None, param=None):
                         file,
                     ]
                 )
-                logger.info(
-                    f"[apply_pw_complexity] {file} içindeki eski argümanlar temizlendi."
-                )
+                logger.info(f"[apply_pw_complexity] {file} içindeki eski argümanlar temizlendi.")
         return (True, f"Parola karmaşıklık ayarları başarıyla uygulandı: {param}")
     except Exception as e:
         msg = f"Hata: {str(e)}"
@@ -721,9 +697,7 @@ def apply_maxrepeat(username=None, param=None):
         if success and output:
             for file in output.splitlines():
                 run_command(["sed", "-ri", "s/\\bmaxrepeat\\s*=\\s*[0-9]+\\b//g", file])
-                logger.info(
-                    f"[apply_maxrepeat] {file} içindeki maxrepeat argümanı temizlendi."
-                )
+                logger.info(f"[apply_maxrepeat] {file} içindeki maxrepeat argümanı temizlendi.")
         logger.info("[CIS 5.3.3.2.4][APPLY] pam-auth-update çalıştırılıyor...")
         run_command(["pam-auth-update", "--package"])
         return (True, f"maxrepeat = {desired_value} olarak ayarlandı.")
@@ -740,9 +714,7 @@ PWQUALITY_DIR = "/etc/security/pwquality.conf.d"
 
 def check_maxsequence(expected_value=3):
     try:
-        logger.info(
-            "[check_maxsequence] Parola maxsequence ayarları kontrol ediliyor..."
-        )
+        logger.info("[check_maxsequence] Parola maxsequence ayarları kontrol ediliyor...")
         conf_files = [PWQUALITY_CONF]
         if os.path.isdir(PWQUALITY_DIR):
             conf_files.extend(
@@ -792,9 +764,7 @@ def check_maxsequence(expected_value=3):
 def apply_maxsequence(username=None, param=None):
     try:
         desired_value = int(param.get("value", 3)) if param else 3
-        logger.info(
-            f"[apply_maxsequence] maxsequence {desired_value} olarak uygulanacak..."
-        )
+        logger.info(f"[apply_maxsequence] maxsequence {desired_value} olarak uygulanacak...")
         ok, msg = check_maxsequence(expected_value=desired_value)
         if ok:
             return (True, f"Zaten uyumlu: {msg}")
@@ -811,12 +781,8 @@ def apply_maxsequence(username=None, param=None):
         )
         if success and output:
             for file in output.splitlines():
-                run_command(
-                    ["sed", "-ri", "s/\\bmaxsequence\\s*=\\s*[0-9]+\\b//g", file]
-                )
-                logger.info(
-                    f"[apply_maxsequence] {file} içindeki maxsequence argümanı temizlendi."
-                )
+                run_command(["sed", "-ri", "s/\\bmaxsequence\\s*=\\s*[0-9]+\\b//g", file])
+                logger.info(f"[apply_maxsequence] {file} içindeki maxsequence argümanı temizlendi.")
         return (
             True,
             f"maxsequence = {desired_value} olarak ayarlandı ve eski tanımlar temizlendi.",
@@ -857,9 +823,7 @@ def check_dictcheck(expected_value=1):
                         return (False, f"{COMMON_PASSWORD} içinde dictcheck=0 bulundu.")
         if os.path.isfile(DICTCHECK_CONF):
             with open(DICTCHECK_CONF, "r") as f:
-                match = re.search(
-                    "^\\s*dictcheck\\s*=\\s*(\\d+)", f.read(), re.MULTILINE
-                )
+                match = re.search("^\\s*dictcheck\\s*=\\s*(\\d+)", f.read(), re.MULTILINE)
                 if match and int(match.group(1)) == expected_value:
                     return (
                         True,
@@ -895,18 +859,14 @@ def apply_dictcheck(username=None, param=None):
             if os.path.isfile(path):
                 run_command(["sed", "-ri", "s/^\\s*dictcheck\\s*=\\s*0\\b/# &/", path])
         if os.path.isfile(COMMON_PASSWORD):
-            run_command(
-                ["sed", "-ri", "s/\\bdictcheck\\s*=\\s*0\\b//g", COMMON_PASSWORD]
-            )
+            run_command(["sed", "-ri", "s/\\bdictcheck\\s*=\\s*0\\b//g", COMMON_PASSWORD])
         success, output = run_command(
             ["grep", "-Pl", "pam_pwquality\\.so.*dictcheck", f"{PAM_CONFIG_DIR}/*"]
         )
         if success and output:
             for f in output.splitlines():
                 run_command(["sed", "-ri", "s/\\bdictcheck\\s*=\\s*\\d+\\b//g", f])
-                logger.info(
-                    f"[apply_dictcheck] {f} içindeki dictcheck parametresi temizlendi."
-                )
+                logger.info(f"[apply_dictcheck] {f} içindeki dictcheck parametresi temizlendi.")
         os.makedirs(PWQUALITY_DIR, exist_ok=True)
         with open(DICTCHECK_CONF, "w") as f:
             f.write(f"dictcheck = {expected_value}\n")
@@ -985,9 +945,7 @@ def apply_enforcing(username=None, param=None):
     os.makedirs(PWQUALITY_DIR, exist_ok=True)
     with open(ENFORCING_CONF, "w") as f:
         f.write(f"enforcing = {expected_value}\n")
-    logger.info(
-        f"[apply_enforcing] enforcing={expected_value} yazıldı: {ENFORCING_CONF}"
-    )
+    logger.info(f"[apply_enforcing] enforcing={expected_value} yazıldı: {ENFORCING_CONF}")
     final_ok, final_msg = check_enforcing(expected_value)
     return (final_ok, final_msg)
 
@@ -1026,9 +984,7 @@ def apply_enforce_for_root(username=None, param=None):
         os.makedirs(PWQUALITY_DIR, exist_ok=True)
         with open(PWQUALITY_FILE, "w") as f:
             f.write("enforce_for_root\n")
-        logger.info(
-            f"[apply_enforce_for_root] enforce_for_root eklendi ({PWQUALITY_FILE})"
-        )
+        logger.info(f"[apply_enforce_for_root] enforce_for_root eklendi ({PWQUALITY_FILE})")
         ok, msg = check_enforce_for_root()
         return (ok, msg)
     except Exception as e:
@@ -1071,15 +1027,11 @@ def check_password_reuse(param=None):
 
 def apply_password_history_remember(username=None, param=None):
     try:
-        remember_val = (
-            int(param.get("remember", DEFAULT_REMEMBER)) if param else DEFAULT_REMEMBER
-        )
+        remember_val = int(param.get("remember", DEFAULT_REMEMBER)) if param else DEFAULT_REMEMBER
         ok, msg = check_password_reuse({"remember": remember_val})
         if ok:
             return (True, f"Zaten uyumlu: {msg}")
-        logger.info(
-            f"[apply_password_history_remember] Uyumsuz: {msg} → Düzeltiliyor..."
-        )
+        logger.info(f"[apply_password_history_remember] Uyumsuz: {msg} → Düzeltiliyor...")
         profile_content = f"Name: pwhistory password history checking\nDefault: yes\nPriority: 1024\nPassword-Type: Primary\nPassword:\n    requisite pam_pwhistory.so remember={remember_val} enforce_for_root try_first_pass use_authtok\n"
         with open(PAM_PROFILE, "w") as f:
             f.write(profile_content)
@@ -1104,9 +1056,7 @@ def check_password_history_enforce_for_root(param=None):
             return (False, f"{COMMON_PASSWORD} bulunamadı.")
         with open(COMMON_PASSWORD, "r") as f:
             content = f.read()
-        match = re.search(
-            "pam_pwhistory\\.so.*remember=(\\d+).*enforce_for_root", content
-        )
+        match = re.search("pam_pwhistory\\.so.*remember=(\\d+).*enforce_for_root", content)
         if match:
             current_remember = int(match.group(1))
             if current_remember >= expected_remember:
@@ -1127,16 +1077,12 @@ def check_password_history_enforce_for_root(param=None):
 
 def apply_password_history_enforce_for_root(username=None, param=None):
     try:
-        remember_val = (
-            int(param.get("remember", DEFAULT_REMEMBER)) if param else DEFAULT_REMEMBER
-        )
+        remember_val = int(param.get("remember", DEFAULT_REMEMBER)) if param else DEFAULT_REMEMBER
         ok, msg = check_password_history_enforce_for_root({"remember": remember_val})
         if ok:
             logger.info(f"[apply_password_history_enforce_for_root] {msg}")
             return (True, msg)
-        logger.info(
-            f"[apply_password_history_enforce_for_root] Uyumsuz: {msg} → Düzeltiliyor..."
-        )
+        logger.info(f"[apply_password_history_enforce_for_root] Uyumsuz: {msg} → Düzeltiliyor...")
         profile_content = f"Name: pwhistory password history checking\nDefault: yes\nPriority: 1024\nPassword-Type: Primary\nPassword:\n    requisite pam_pwhistory.so remember={remember_val} enforce_for_root try_first_pass use_authtok\n"
         with open(PWHISTORY_PROFILE_PATH, "w") as f:
             f.write(profile_content)
@@ -1166,13 +1112,9 @@ def apply_password_history_use_authtok(username=None, param=None):
     if compliant:
         logger.info(f"[apply_password_history_use_authtok] {message}")
         return (True, message)
-    logger.info(
-        f"[apply_password_history_use_authtok] Uyumlu değil: {message} → Düzeltiliyor..."
-    )
+    logger.info(f"[apply_password_history_use_authtok] Uyumlu değil: {message} → Düzeltiliyor...")
     try:
-        remember_val = (
-            int(param.get("remember", DEFAULT_REMEMBER)) if param else DEFAULT_REMEMBER
-        )
+        remember_val = int(param.get("remember", DEFAULT_REMEMBER)) if param else DEFAULT_REMEMBER
         profile_content = f"Name: pwhistory password history checking\nDefault: yes\nPriority: 1024\nPassword-Type: Primary\nPassword:\n    requisite pam_pwhistory.so remember={remember_val} enforce_for_root try_first_pass use_authtok\n"
         with open(PWHISTORY_PROFILE_PATH, "w") as f:
             f.write(profile_content)
@@ -1227,11 +1169,7 @@ def apply_pam_unix_nullok(username=None, param=None):
         new_lines = []
         changed = False
         for line in lines:
-            if (
-                "pam_unix.so" in line
-                and "nullok" in line
-                and (not line.strip().startswith("#"))
-            ):
+            if "pam_unix.so" in line and "nullok" in line and (not line.strip().startswith("#")):
                 new_line = re.sub("\\bnullok\\b", "", line)
                 new_lines.append(new_line)
                 changed = True
@@ -1271,9 +1209,7 @@ def check_pam_unix_strong_hash(param=None):
         )
         return (True, "Uyumlu")
     elif algo:
-        logger.warning(
-            f"[CHECK][pam_unix_strong_hash] Uyumsuzluk. {algo} ayarlanmamış."
-        )
+        logger.warning(f"[CHECK][pam_unix_strong_hash] Uyumsuzluk. {algo} ayarlanmamış.")
         return (False, f"Uyumsuz: {algo} yok")
     else:
         logger.warning(
@@ -1289,9 +1225,7 @@ def apply_pam_unix_strong_hash(username=None, param=None):
             algo = param.get("algo", "sha512").lower()
         compliant, _ = check_pam_unix_strong_hash(param)
         if compliant:
-            logger.info(
-                "[APPLY][pam_unix_strong_hash] Sistem zaten uyumlu, işlem yapılmadı."
-            )
+            logger.info("[APPLY][pam_unix_strong_hash] Sistem zaten uyumlu, işlem yapılmadı.")
             return (True, "Zaten uyumlu")
         logger.info(
             f"[APPLY][pam_unix_strong_hash] Uyumsuzluk tespit edildi, {algo} ayarlanıyor..."
@@ -1305,16 +1239,12 @@ def apply_pam_unix_strong_hash(username=None, param=None):
         ]
         success, output = run_command(fix_cmd)
         if not success:
-            logger.error(
-                f"[APPLY][pam_unix_strong_hash] Dosya düzenleme başarısız. Hata: {output}"
-            )
+            logger.error(f"[APPLY][pam_unix_strong_hash] Dosya düzenleme başarısız. Hata: {output}")
             return (False, f"Hata: {output}")
         update_cmd = ["pam-auth-update", "--enable", "unix"]
         success, output = run_command(update_cmd)
         if not success:
-            logger.error(
-                f"[APPLY][pam_unix_strong_hash] pam-auth-update başarısız. Hata: {output}"
-            )
+            logger.error(f"[APPLY][pam_unix_strong_hash] pam-auth-update başarısız. Hata: {output}")
             return (False, f"Hata: {output}")
         compliant, _ = check_pam_unix_strong_hash(param)
         if compliant:
@@ -1343,9 +1273,7 @@ def check_pam_unix_use_authtok(param=None):
     ]
     success, output = run_command(check_cmd)
     if success and output.strip():
-        logger.info(
-            "[CHECK][pam_unix_use_authtok] Uyumlu. 'use_authtok' parametresi ayarlı."
-        )
+        logger.info("[CHECK][pam_unix_use_authtok] Uyumlu. 'use_authtok' parametresi ayarlı.")
         return (True, "Uyumlu")
     else:
         logger.warning(
@@ -1358,9 +1286,7 @@ def apply_pam_unix_use_authtok(username=None, param=None):
     try:
         compliant, _ = check_pam_unix_use_authtok(param)
         if compliant:
-            logger.info(
-                "[APPLY][pam_unix_use_authtok] Sistem zaten uyumlu, işlem yapılmadı."
-            )
+            logger.info("[APPLY][pam_unix_use_authtok] Sistem zaten uyumlu, işlem yapılmadı.")
             return (True, "Zaten uyumlu")
         logger.info(
             "[APPLY][pam_unix_use_authtok] Uyumsuzluk tespit edildi, düzeltme başlatılıyor..."
@@ -1374,16 +1300,12 @@ def apply_pam_unix_use_authtok(username=None, param=None):
         ]
         success, output = run_command(fix_cmd)
         if not success:
-            logger.error(
-                f"[APPLY][pam_unix_use_authtok] Dosya düzenleme başarısız. Hata: {output}"
-            )
+            logger.error(f"[APPLY][pam_unix_use_authtok] Dosya düzenleme başarısız. Hata: {output}")
             return (False, f"Hata: {output}")
         update_cmd = ["pam-auth-update", "--enable", "unix"]
         success, output = run_command(update_cmd)
         if not success:
-            logger.error(
-                f"[APPLY][pam_unix_use_authtok] pam-auth-update başarısız. Hata: {output}"
-            )
+            logger.error(f"[APPLY][pam_unix_use_authtok] pam-auth-update başarısız. Hata: {output}")
             return (False, f"Hata: {output}")
         compliant, _ = check_pam_unix_use_authtok(param)
         if compliant:

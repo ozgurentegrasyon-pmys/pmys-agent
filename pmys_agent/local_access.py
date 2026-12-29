@@ -13,9 +13,7 @@ def approved_entries(path):
                 or metadata.st_uid != 0
                 or metadata.st_mode & 0o022
             ):
-                raise PermissionError(
-                    "Yerel yetki dosyasının sahibi ve yazma izinleri geçersiz."
-                )
+                raise PermissionError("Yerel yetki dosyasının sahibi ve yazma izinleri geçersiz.")
             return {
                 line.strip()
                 for line in source

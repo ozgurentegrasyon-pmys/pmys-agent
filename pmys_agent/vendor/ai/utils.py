@@ -1,8 +1,8 @@
-import subprocess
 import os
-from .logger import logger
+import subprocess
 import sys
 import time
+
 import psutil
 
 
@@ -14,9 +14,7 @@ def get_base_path():
 
 
 def get_ip_address():
-    result = subprocess.run(
-        ["hostname", "-I"], capture_output=True, text=True, check=True
-    )
+    result = subprocess.run(["hostname", "-I"], capture_output=True, text=True, check=True)
     ip_address = result.stdout.strip().split()[0]
     return ip_address if ip_address else None
 
@@ -59,46 +57,37 @@ def get_desktop_env():
 
 
 def get_logged_in_user(detailed=None):
+    empty = (None, None, None, None) if detailed else None
+    options = {"text": True, "timeout": 3, "stderr": subprocess.PIPE}
     try:
-        output = subprocess.check_output(
-            ["loginctl", "list-sessions", "--no-legend"], text=True
-        ).strip()
-        for line in output.splitlines():
-            parts = line.split()
-            if len(parts) < 3:
-                continue
-            session_id = parts[0]
-            uid = parts[1]
-            user = parts[2]
-            if user in ["root", "lightdm"]:
-                continue
-
-            def session_property(property_name):
-                return subprocess.check_output(
-                    [
-                        "loginctl",
-                        "show-session",
-                        str(session_id),
-                        "-p",
-                        property_name,
-                        "--value",
-                    ],
-                    text=True,
-                ).strip()
-
-            is_active = session_property("Active")
-            seat = session_property("Seat")
-            display = session_property("Display")
-            if is_active == "yes" and seat and (seat != "-"):
-                dbus = f"unix:path=/run/user/{uid}/bus"
-                if detailed:
-                    return (uid, user, display, dbus)
-                return user
-    except Exception as e:
-        logger.error(f"[get_logged_in_user] Hata: {str(e)}")
-    if detailed:
-        return (None, None, None, None)
-    return None
+        sessions = subprocess.check_output(["loginctl", "list-sessions", "--no-legend"], **options)
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        return empty
+    for line in sessions.splitlines():
+        fields = line.split()
+        if len(fields) < 3 or (len(fields) > 3 and fields[3] == "-"):
+            continue
+        sid, uid, name = fields[:3]
+        if not uid.isdecimal() or uid == "0" or name in {"root", "lightdm", "sddm", "gdm", "gdm3"}:
+            continue
+        try:
+            info = subprocess.check_output(["loginctl", "show-session", sid, "--all"], **options)
+        except (OSError, subprocess.SubprocessError, UnicodeError):
+            continue
+        session = dict(row.split("=", 1) for row in info.splitlines() if "=" in row)
+        if (
+            session.get("User") != uid
+            or session.get("Name") != name
+            or session.get("Active") != "yes"
+            or session.get("Seat") in (None, "", "-")
+            or session.get("Remote") == "yes"
+            or session.get("Class") in ("greeter", "manager", "background", "lock-screen")
+        ):
+            continue
+        if detailed:
+            return uid, name, session.get("Display", ""), f"unix:path=/run/user/{uid}/bus"
+        return name
+    return empty
 
 
 def get_system_stats():
@@ -140,8 +129,8 @@ def get_real_system_stats():
 
 
 def get_security_configs():
-    from pathlib import Path
     import re
+    from pathlib import Path
 
     configs = {}
     rules = (

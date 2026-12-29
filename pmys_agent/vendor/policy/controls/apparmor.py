@@ -34,9 +34,7 @@ def apply_apparmor_installation_and_activation():
     success, output = run_command(["sudo", "apt-get", "update"])
     if not success:
         return (False, f"apt-get update başarısız oldu: {output}")
-    success, output = run_command(
-        ["sudo", "apt-get", "install", "-y"] + required_packages
-    )
+    success, output = run_command(["sudo", "apt-get", "install", "-y"] + required_packages)
     if not success:
         return (False, f"AppArmor paketleri kurulamadı: {output}")
     success, output = run_command(["sudo", "systemctl", "enable", "--now", "apparmor"])
@@ -48,9 +46,7 @@ def apply_apparmor_installation_and_activation():
 def _parse_apparmor_status(output):
     disabled_count = 0
     unconfined_count = 0
-    disabled_match = re.search(
-        "^\\s*(\\d+)\\s+profiles\\s+are\\s+disabled", output, re.MULTILINE
-    )
+    disabled_match = re.search("^\\s*(\\d+)\\s+profiles\\s+are\\s+disabled", output, re.MULTILINE)
     if disabled_match:
         disabled_count = int(disabled_match.group(1))
     unconfined_match = re.search(
@@ -158,9 +154,7 @@ def apply_enforce_all_profiles(username, parameters):
                 False,
                 f"'aa-enforce /etc/apparmor.d/*' komutu çalıştırılırken hata: {output}",
             )
-        print(
-            "AppArmor Düzeltme: Profil değişiklikleri 'reload' ile yeniden yükleniyor..."
-        )
+        print("AppArmor Düzeltme: Profil değişiklikleri 'reload' ile yeniden yükleniyor...")
         success, output = run_command(reload_cmd)
         if not success:
             return (False, f"AppArmor servisi 'reload' edilirken hata: {output}")

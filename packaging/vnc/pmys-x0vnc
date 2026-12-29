@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+umask 077
+unset LD_LIBRARY_PATH LD_PRELOAD LD_AUDIT LD_DEBUG LD_PROFILE GCONV_PATH
+root=/opt/pmys-agent/vnc
+exec "$root/lib/ld-linux-x86-64.so.2" --inhibit-cache --library-path "$root/lib" "$root/bin/X0tigervnc" "$@"

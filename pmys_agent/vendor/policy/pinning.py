@@ -14,7 +14,11 @@ MARKER = "Explanation: PMYS"
 
 def run(arguments):
     return subprocess.run(
-        arguments, check=True, capture_output=True, text=True, timeout=30,
+        arguments,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=30,
         env={**os.environ, "LC_ALL": "C"},
     ).stdout
 
@@ -28,7 +32,7 @@ def apt_view(package):
         for field in ("Installed", "Candidate"):
             prefix = field + ": "
             if value.startswith(prefix):
-                selected[field] = value[len(prefix):]
+                selected[field] = value[len(prefix) :]
         entry = re.fullmatch(r"(?:\*\*\*\s+)?(\S+)\s+(-?\d+)", value)
         if entry and VERSION.fullmatch(entry[1]):
             priorities[entry[1]] = int(entry[2])
@@ -61,8 +65,12 @@ def apply(package, requested):
         marked = lines[:1] == [MARKER]
         if marked:
             lines = lines[1:]
-        if (len(lines) != 3 or lines[0] != f"Package: {package}"
-                or lines[2] != "Pin-Priority: 1001" or not lines[1].startswith("Pin: version ")):
+        if (
+            len(lines) != 3
+            or lines[0] != f"Package: {package}"
+            or lines[2] != "Pin-Priority: 1001"
+            or not lines[1].startswith("Pin: version ")
+        ):
             return False, "Mevcut APT tercih dosyası bu politikaya ait değil."
         saved = lines[1].removeprefix("Pin: version ")
         if not VERSION.fullmatch(saved):

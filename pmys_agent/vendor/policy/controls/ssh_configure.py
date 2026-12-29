@@ -61,13 +61,9 @@ def apply_sshd_config_permissions(username=None, param=None):
                 user = get_username(st.st_uid)
                 group = get_groupname(st.st_gid)
                 if int(perms, 8) <= 384 and user == "root" and (group == "root"):
-                    fixed.append(
-                        f"{f} düzeltildi (mode={perms}, owner={user}, group={group})"
-                    )
+                    fixed.append(f"{f} düzeltildi (mode={perms}, owner={user}, group={group})")
                 else:
-                    failed.append(
-                        f"{f} düzeltilemedi (mode={perms}, owner={user}, group={group})"
-                    )
+                    failed.append(f"{f} düzeltilemedi (mode={perms}, owner={user}, group={group})")
             except Exception as e:
                 failed.append(f"{f} hata: {str(e)}")
         if failed:
@@ -117,11 +113,7 @@ def check_ssh_private_host_key_permissions():
                 max_mode = 416
             else:
                 max_mode = 384
-            if (
-                int(perms, 8) > max_mode
-                or user != "root"
-                or group not in ["root", ssh_group]
-            ):
+            if int(perms, 8) > max_mode or user != "root" or group not in ["root", ssh_group]:
                 errors.append(f"{f}: mode={perms}, owner={user}, group={group}")
             else:
                 correct.append(f"{f}: mode={perms}, owner={user}, group={group}")
@@ -166,15 +158,11 @@ def apply_ssh_private_host_key_permissions(username=None, param=None):
             return (True, "Düzeltildi: " + "; ".join(fixed))
         elif ok_after:
             logger.warning(
-                "Bazı SSH private host key dosyaları düzeltilemedi: "
-                + "; ".join(failed)
+                "Bazı SSH private host key dosyaları düzeltilemedi: " + "; ".join(failed)
             )
             return (
                 True,
-                "Kısmen düzeltildi: "
-                + "; ".join(fixed)
-                + " | Hatalar: "
-                + "; ".join(failed),
+                "Kısmen düzeltildi: " + "; ".join(fixed) + " | Hatalar: " + "; ".join(failed),
             )
         else:
             logger.error("Düzeltme sonrası hâlâ hatalar var: " + msg_after)
@@ -237,15 +225,10 @@ def apply_ssh_public_host_key_permissions(username=None, param=None):
             logger.info("Tüm SSH public host key dosyaları başarıyla düzeltildi.")
             return (True, "Düzeltildi: " + "; ".join(fixed))
         elif ok_after:
-            logger.warning(
-                "Bazı SSH public host key dosyaları düzeltilemedi: " + "; ".join(failed)
-            )
+            logger.warning("Bazı SSH public host key dosyaları düzeltilemedi: " + "; ".join(failed))
             return (
                 True,
-                "Düzeltildi (kısmen): "
-                + "; ".join(fixed)
-                + " | Hatalar: "
-                + "; ".join(failed),
+                "Düzeltildi (kısmen): " + "; ".join(fixed) + " | Hatalar: " + "; ".join(failed),
             )
         else:
             logger.error("Düzeltme sonrası hâlâ hatalar var: " + msg_after)
@@ -331,9 +314,7 @@ def check_sshd_banner():
         if not success:
             return (False, f"sshd -T çalıştırılamadı: {output}")
         banner_line = [
-            line
-            for line in output.splitlines()
-            if line.strip().lower().startswith("banner ")
+            line for line in output.splitlines() if line.strip().lower().startswith("banner ")
         ]
         if not banner_line:
             return (False, "Banner ayarı bulunamadı.")
@@ -406,9 +387,7 @@ def apply_sshd_banner(username=None, param=None):
         return (False, f"Banner ayarlanırken hata: {msg}")
 
 
-DEFAULT_CIPHERS = (
-    "aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr"
-)
+DEFAULT_CIPHERS = "aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr"
 
 WEAK_CIPHERS = [
     "3des-cbc",
@@ -583,9 +562,7 @@ def apply_ssh_client_alive(username=None, param=None):
             if re.match("^\\s*(Include|Match)\\b", line, re.IGNORECASE):
                 insert_index = i
                 break
-        pattern_interval = re.compile(
-            "^\\s*#?\\s*ClientAliveInterval\\b", re.IGNORECASE
-        )
+        pattern_interval = re.compile("^\\s*#?\\s*ClientAliveInterval\\b", re.IGNORECASE)
         pattern_count = re.compile("^\\s*#?\\s*ClientAliveCountMax\\b", re.IGNORECASE)
         for i, line in enumerate(lines):
             if pattern_interval.match(line):
@@ -933,11 +910,7 @@ def apply_sshd_ignorerhosts(username=None, param=None):
                 insert_index = 0
             pattern = re.compile("^\\s*#?\\s*IgnoreRhosts\\b", re.IGNORECASE)
             existing_index = next(
-                (
-                    i
-                    for i, policy_line in enumerate(lines)
-                    if pattern.match(policy_line)
-                ),
+                (i for i, policy_line in enumerate(lines) if pattern.match(policy_line)),
                 None,
             )
             if existing_index is None:
@@ -1050,9 +1023,7 @@ def check_sshd_logingracetime():
                                 )
                         else:
                             valid = False
-                            messages.append(
-                                f"{conf_file}: Eksik değer ({line.strip()})"
-                            )
+                            messages.append(f"{conf_file}: Eksik değer ({line.strip()})")
                         break
         except Exception as e:
             valid = False
@@ -1087,9 +1058,7 @@ def apply_sshd_logingracetime(username=None, param=None):
         with open(SSHD_CONFIG, "r") as f:
             lines = f.readlines()
         new_lines = [
-            line
-            for line in lines
-            if not re.match("^\\s*LoginGraceTime", line, re.IGNORECASE)
+            line for line in lines if not re.match("^\\s*LoginGraceTime", line, re.IGNORECASE)
         ]
         inserted = False
         for i, line in enumerate(new_lines):
@@ -1893,9 +1862,7 @@ def apply_ssh_key_authentication(username=None, param=None):
             "[SSH Key Auth][APPLY] Anahtar tabanlı kimlik doğrulamayı zorunlu kılma başlatıldı."
         )
     else:
-        logger.info(
-            "[SSH Key Auth][APPLY] Parolalı kimlik doğrulamayı etkinleştirme başlatıldı."
-        )
+        logger.info("[SSH Key Auth][APPLY] Parolalı kimlik doğrulamayı etkinleştirme başlatıldı.")
     success, message = check_ssh_key_authentication(enable)
     if success:
         return (True, f"Değişiklik gerekmedi: {message}")
@@ -1905,9 +1872,7 @@ def apply_ssh_key_authentication(username=None, param=None):
     setting = "no" if enable else "yes"
     try:
         os.makedirs(dir_path, exist_ok=True)
-        logger.debug(
-            f"[SSH Key Auth][APPLY] Dizin oluşturuldu/kontrol edildi: {dir_path}"
-        )
+        logger.debug(f"[SSH Key Auth][APPLY] Dizin oluşturuldu/kontrol edildi: {dir_path}")
         with open(full_path, "w") as f:
             f.write(f"PasswordAuthentication {setting}\n")
         logger.info(
@@ -1919,24 +1884,18 @@ def apply_ssh_key_authentication(username=None, param=None):
             logger.warning(
                 f"[SSH Key Auth][APPLY] Yeniden yükleme başarısız: {output_reload}. Yeniden başlatma deneniyor..."
             )
-            success_reload, output_reload = run_command(
-                ["systemctl", "restart", "sshd"]
-            )
+            success_reload, output_reload = run_command(["systemctl", "restart", "sshd"])
             if not success_reload:
                 msg = f"sshd servisi yeniden yüklenemedi/başlatılamadı: {output_reload}"
                 logger.error(f"[SSH Key Auth][APPLY] HATA: {msg}")
                 return (False, msg)
-        status_message = (
-            "devre dışı bırakıldı (zorunlu kılındı)" if enable else "etkinleştirildi"
-        )
+        status_message = "devre dışı bırakıldı (zorunlu kılındı)" if enable else "etkinleştirildi"
         return (
             True,
             f"SSH parolalı kimlik doğrulama başarıyla {status_message} ve sshd servisi güncellendi.",
         )
     except PermissionError:
-        msg = (
-            "Yetki hatası: Dosya yazma veya servis kontrolü için Root yetkisi gerekli."
-        )
+        msg = "Yetki hatası: Dosya yazma veya servis kontrolü için Root yetkisi gerekli."
         logger.error(f"[SSH Key Auth][APPLY] {msg}")
         return (False, msg)
     except Exception as e:
@@ -1955,13 +1914,9 @@ def check_ssh_port_change(desired_port):
             lines = f.readlines()
         for line in lines:
             if line.strip().startswith("Port") and str(desired_port) in line:
-                logger.info(
-                    "[CHECK][SSH PORT] SSH portu doğru ayarlanmış: %s", desired_port
-                )
+                logger.info("[CHECK][SSH PORT] SSH portu doğru ayarlanmış: %s", desired_port)
                 return (True, f"SSH portu {desired_port} olarak ayarlanmış.")
-        logger.warning(
-            "[CHECK][SSH PORT] SSH portu %s olarak ayarlanmamış.", desired_port
-        )
+        logger.warning("[CHECK][SSH PORT] SSH portu %s olarak ayarlanmamış.", desired_port)
         return (False, f"SSH portu {desired_port} olarak ayarlanmamış.")
     except Exception as e:
         logger.error(f"[CHECK][SSH PORT] Hata: {e}")
@@ -1977,9 +1932,7 @@ def apply_ssh_port_change(username=None, param=None):
             try:
                 param_data = json.loads(param)
             except json.JSONDecodeError:
-                logger.error(
-                    "[APPLY][SSH PORT] Parametre geçerli bir JSON formatında değil."
-                )
+                logger.error("[APPLY][SSH PORT] Parametre geçerli bir JSON formatında değil.")
                 return (False, "Parametre geçerli bir JSON formatında değil.")
         elif isinstance(param, dict):
             param_data = param
@@ -2010,19 +1963,13 @@ def apply_ssh_port_change(username=None, param=None):
             os.remove(conf_file)
         with open(conf_file, "w") as f:
             f.write(f"Port {port}\n")
-        logger.info(
-            "[APPLY][SSH PORT] %s dosyası oluşturuldu, Port=%s", conf_file, port
-        )
+        logger.info("[APPLY][SSH PORT] %s dosyası oluşturuldu, Port=%s", conf_file, port)
         success, output = run_command(["systemctl", "restart", "ssh"])
         if success:
-            logger.info(
-                "[APPLY][SSH PORT] SSH portu %s olarak başarıyla ayarlandı.", port
-            )
+            logger.info("[APPLY][SSH PORT] SSH portu %s olarak başarıyla ayarlandı.", port)
             return (True, f"SSH portu {port} olarak başarıyla ayarlandı.")
         else:
-            logger.error(
-                "[APPLY][SSH PORT] SSH servisi yeniden başlatılamadı: %s", output
-            )
+            logger.error("[APPLY][SSH PORT] SSH servisi yeniden başlatılamadı: %s", output)
             return (False, f"SSH servisi yeniden başlatılamadı: {output}")
     except Exception as e:
         logger.error(f"[APPLY][SSH PORT] Hata: {e}")

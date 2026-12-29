@@ -39,19 +39,29 @@ class InstallTests(unittest.TestCase):
         (self.source / "systemd/pmys-agent.service").write_text("unit-v1")
         (self.source / "requirements.txt").write_text("requirements-v1")
         code = INSTALLER.read_text()
-        for directory in ("/opt/pmys-agent", "/etc/pmys-agent", "/var/lib/pmys-agent", "/etc/systemd/system"):
+        for directory in (
+            "/opt/pmys-agent",
+            "/etc/pmys-agent",
+            "/var/lib/pmys-agent",
+            "/etc/systemd/system",
+        ):
             code = code.replace(directory, str(self.root) + directory)
         (self.source / "install.sh").write_text(code)
         self.env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", FIXTURE=str(self.root))
-        script(self.bin / "id", 'echo 0')
-        script(self.bin / "apt-get", ':')
-        script(self.bin / "python3", """
+        script(self.bin / "id", "echo 0")
+        script(self.bin / "apt-get", ":")
+        script(
+            self.bin / "python3",
+            """
             if [ "$1" != "-m" ]; then exec "$REAL_PYTHON" "$@"; fi
             mkdir -p "$4/bin"
             cp "$FIXTURE/bin/venv-python" "$4/bin/python"
-        """)
+        """,
+        )
         self.env["REAL_PYTHON"] = shutil.which("python3")
-        script(self.bin / "venv-python", """
+        script(
+            self.bin / "venv-python",
+            """
             case "$2" in
                 pip) exit 0 ;;
                 pmys_agent)
@@ -66,8 +76,11 @@ class InstallTests(unittest.TestCase):
                             if [ -f "$FIXTURE/fail-prepare" ]; then exit 1; fi ;;
                     esac ;;
             esac
-        """)
-        script(self.bin / "systemctl", """
+        """,
+        )
+        script(
+            self.bin / "systemctl",
+            """
             case "$1" in
                 is-active) test -f "$FIXTURE/active" ;;
                 is-enabled) test -f "$FIXTURE/enabled" ;;
@@ -80,13 +93,16 @@ class InstallTests(unittest.TestCase):
                     if [ -f "$FIXTURE/fail-enable" ]; then exit 1; fi ;;
                 daemon-reload) : ;;
             esac
-        """)
+        """,
+        )
 
     def command(self, *args, source=None):
         return ["sh", str((source or self.source) / "install.sh"), *args]
 
     def install(self, *args, source=None, succeeds=True):
-        result = subprocess.run(self.command(*args, source=source), env=self.env, capture_output=True, text=True)
+        result = subprocess.run(
+            self.command(*args, source=source), env=self.env, capture_output=True, text=True
+        )
         self.assertEqual(result.returncode == 0, succeeds, result.stderr)
 
     def test_first_install_update_and_manifest_in_place(self):
@@ -104,7 +120,9 @@ class InstallTests(unittest.TestCase):
         (self.live / "pmys_agent/obsolete.py").touch()
         self.install(source=self.live)
         self.assertTrue((self.live / "pmys_agent/obsolete.py").exists())
-        (self.live / "pmys-agent.files").write_text("pmys_agent/__init__.py\npmys_agent/__main__.py\n")
+        (self.live / "pmys-agent.files").write_text(
+            "pmys_agent/__init__.py\npmys_agent/__main__.py\n"
+        )
         self.install(source=self.live)
         self.assertFalse((self.live / "pmys_agent/obsolete.py").exists())
         self.assertEqual(json.loads(self.config.read_text()), {"device_id": "saved"})
@@ -132,7 +150,9 @@ class InstallTests(unittest.TestCase):
         self.install("--server", "https://fixture.invalid")
         (self.source / "pmys_agent/__main__.py").write_text("new")
         (self.root / "pause").touch()
-        proc = subprocess.Popen(self.command(), env=self.env, start_new_session=True, stdout=subprocess.DEVNULL)
+        proc = subprocess.Popen(
+            self.command(), env=self.env, start_new_session=True, stdout=subprocess.DEVNULL
+        )
         try:
             end = time.monotonic() + 10
             while not (self.root / "paused").exists() and time.monotonic() < end:
@@ -161,9 +181,19 @@ class InstallTests(unittest.TestCase):
         self.install("--server", "https://fixture.invalid")
         (self.source / "pmys_agent/link").symlink_to(self.config)
         (self.source / "pmys_agent/dirlink").symlink_to(self.config.parent)
-        for name in ("", "../escape", "/etc/passwd", "pmys_agent/../install.sh", "pmys_agent/missing", "pmys_agent/link", "pmys_agent/dirlink/config.json"):
+        for name in (
+            "",
+            "../escape",
+            "/etc/passwd",
+            "pmys_agent/../install.sh",
+            "pmys_agent/missing",
+            "pmys_agent/link",
+            "pmys_agent/dirlink/config.json",
+        ):
             with self.subTest(name=name):
-                (self.source / "pmys-agent.files").write_text("pmys_agent/__init__.py\npmys_agent/__main__.py\n" + name + "\n")
+                (self.source / "pmys-agent.files").write_text(
+                    "pmys_agent/__init__.py\npmys_agent/__main__.py\n" + name + "\n"
+                )
                 self.install(succeeds=False)
                 self.assertTrue((self.root / "active").is_file())
                 self.assertEqual(self.config.read_text(), "{}")
@@ -171,7 +201,9 @@ class InstallTests(unittest.TestCase):
     def test_parallel_installer_cannot_replace_code(self):
         self.install("--server", "https://fixture.invalid")
         (self.root / "pause").touch()
-        proc = subprocess.Popen(self.command(), env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        proc = subprocess.Popen(
+            self.command(), env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+        )
         try:
             end = time.monotonic() + 10
             while not (self.root / "paused").exists() and time.monotonic() < end:

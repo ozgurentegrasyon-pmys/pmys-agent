@@ -96,9 +96,7 @@ def audit_gpg_keys(username, parameters):
     if isinstance(fingerprints_param, list):
         allowed_fingerprints = fingerprints_param
     elif isinstance(fingerprints_param, str):
-        allowed_fingerprints = [
-            fp.strip() for fp in fingerprints_param.split(",") if fp.strip()
-        ]
+        allowed_fingerprints = [fp.strip() for fp in fingerprints_param.split(",") if fp.strip()]
     if not allowed_fingerprints:
         return (False, "Onaylı anahtar parmak izi listesi boş.")
     allowed_set = set(allowed_fingerprints)

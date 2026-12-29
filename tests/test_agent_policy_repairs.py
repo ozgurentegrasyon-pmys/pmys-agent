@@ -10,9 +10,9 @@ from unittest.mock import call, patch
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / "agent" if (root / "agent").is_dir() else root))
 
-laps_worker = import_module('pmys_agent.vendor.policy.laps_worker')
-pinning = import_module('pmys_agent.vendor.policy.pinning')
-xfce_timeout = import_module('pmys_agent.vendor.policy.xfce_timeout')
+laps_worker = import_module("pmys_agent.vendor.policy.laps_worker")
+pinning = import_module("pmys_agent.vendor.policy.pinning")
+xfce_timeout = import_module("pmys_agent.vendor.policy.xfce_timeout")
 
 
 class PolicyRepairsTests(unittest.TestCase):
@@ -47,9 +47,21 @@ class PolicyRepairsTests(unittest.TestCase):
                 mocks.enter_context(patch("os.path.isfile", return_value=True))
                 sudo = mocks.enter_context(patch("subprocess.run"))
                 sudo.return_value.returncode = 0 if granted else 1
-                mocks.enter_context(patch("pmys_agent.local_access.approved_entries", return_value={"Administrator"}))
-                mocks.enter_context(patch.object(Path, "read_text", return_value="Administrator:x:1001:1001::/fixture:/bin/sh"))
-                mocks.enter_context(patch("pwd.getpwnam", return_value=SimpleNamespace(pw_uid=1001)))
+                mocks.enter_context(
+                    patch(
+                        "pmys_agent.local_access.approved_entries", return_value={"Administrator"}
+                    )
+                )
+                mocks.enter_context(
+                    patch.object(
+                        Path,
+                        "read_text",
+                        return_value="Administrator:x:1001:1001::/fixture:/bin/sh",
+                    )
+                )
+                mocks.enter_context(
+                    patch("pwd.getpwnam", return_value=SimpleNamespace(pw_uid=1001))
+                )
                 worker.password_is_active.return_value = True
                 plugin = policy.Plugin(context)
                 if granted:
@@ -58,22 +70,42 @@ class PolicyRepairsTests(unittest.TestCase):
                     self.assertEqual(result["account"], "Administrator")
                     worker.set_password.assert_called_once_with("Administrator", "fixture-only")
                 else:
-                    with self.assertRaisesRegex(ValueError, "yerel yönetici olarak tanımlanmalıdır"):
+                    with self.assertRaisesRegex(
+                        ValueError, "yerel yönetici olarak tanımlanmalıdır"
+                    ):
                         plugin.execute("set_local_admin_password", {})
-                    self.assertEqual(worker.method_calls, [call.password_is_active("Administrator")])
+                    self.assertEqual(
+                        worker.method_calls, [call.password_is_active("Administrator")]
+                    )
                 sudo.assert_called_once_with(
-                    ["/usr/bin/sudo", "-n", "-l", "-U", "Administrator", "-u", "root", "--", "/usr/bin/sudo"],
-                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                    timeout=10, check=False,
+                    [
+                        "/usr/bin/sudo",
+                        "-n",
+                        "-l",
+                        "-U",
+                        "Administrator",
+                        "-u",
+                        "root",
+                        "--",
+                        "/usr/bin/sudo",
+                    ],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=10,
+                    check=False,
                 )
 
     def test_xfce_mismatch_cannot_be_reported_as_success(self):
         def ignores_update(command):
             return SimpleNamespace(returncode=0, stdout="3")
+
         self.assertFalse(xfce_timeout.set_blank_timeout(10, ignores_update)[0])
 
     def test_xfce_requires_the_target_user_session(self):
-        with patch.object(xfce_timeout, "get_logged_in_user", return_value=("1000","fixture",":0","fake")):
+        with patch.object(
+            xfce_timeout, "get_logged_in_user", return_value=("1000", "fixture", ":0", "fake")
+        ):
             with patch.object(xfce_timeout.subprocess, "run") as tool:
                 self.assertFalse(xfce_timeout.apply_xfce_timeout("someone-else", 10)[0])
                 tool.assert_not_called()

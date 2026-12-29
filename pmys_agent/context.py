@@ -10,6 +10,7 @@ from urllib.parse import urljoin, urlsplit
 import requests
 
 from .model_manifest import IDENTIFIER, ModelManifest
+from .transport import panel_certificate
 
 
 class TaskCancelled(RuntimeError):
@@ -50,7 +51,12 @@ class Context:
             if offset:
                 headers["Range"] = f"bytes={offset}-"
             response = requests.get(
-                url, headers=headers, stream=True, timeout=(15, 120), allow_redirects=False
+                url,
+                headers=headers,
+                stream=True,
+                timeout=(15, 120),
+                allow_redirects=False,
+                verify=(panel_certificate(self.server_url) or True) if same_origin else True,
             )
             if response.status_code not in (301, 302, 303, 307, 308):
                 return response

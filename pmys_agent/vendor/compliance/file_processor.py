@@ -63,6 +63,44 @@ EXCLUDE_DIRS = {
 }
 
 
+class DocumentTooLargeError(ValueError):
+    pass
+
+
+class NoReadableTextError(ValueError):
+    pass
+
+
+class InvalidTextError(ValueError):
+    pass
+
+
+def decode_text(data):
+    import codecs
+
+    if data.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):
+        text = data.decode("utf-32")
+    elif data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        text = data.decode("utf-16")
+    elif data.startswith(codecs.BOM_UTF8):
+        text = data.decode("utf-8-sig")
+    else:
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            text = data.decode("cp1254")
+    if "\0" in text:
+        raise InvalidTextError("Metin dosyasının karakter kodlaması okunamadı.")
+    return text
+
+
+def pdf_text(document):
+    text = "\n".join(page.get_text() for page in document)
+    if not text.strip() and any(page.get_image_info() for page in document):
+        raise NoReadableTextError("PDF içinde okunabilir metin bulunamadı.")
+    return text
+
+
 def extract_text(path):
     import io
     import os
@@ -75,38 +113,31 @@ def extract_text(path):
             child = os.open(part, os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
             os.close(parent)
             parent = child
-        descriptor = os.open(
-            path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent
-        )
+        descriptor = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
         with os.fdopen(descriptor, "rb") as stream:
             metadata = os.fstat(stream.fileno())
-            if (
-                not stat.S_ISREG(metadata.st_mode)
-                or metadata.st_nlink != 1
-                or metadata.st_size > 16 * 1024 * 1024
-            ):
+            if metadata.st_size > 16 * 1024 * 1024:
+                raise DocumentTooLargeError("Belge boyut sınırını aşıyor.")
+            if not stat.S_ISREG(metadata.st_mode) or metadata.st_nlink != 1:
                 raise ValueError(
                     "Belge tek bağlantılı normal bir dosya olmalı ve en fazla 16 MiB olmalıdır."
                 )
             data = stream.read(16 * 1024 * 1024 + 1)
             if len(data) > 16 * 1024 * 1024:
-                raise ValueError("Belge boyut sınırını aşıyor.")
+                raise DocumentTooLargeError("Belge boyut sınırını aşıyor.")
     finally:
         os.close(parent)
     suffix = path.suffix.lower()
     if suffix in (".docx", ".odt"):
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             files = archive.infolist()
-            if (
-                len(files) > 4000
-                or sum(item.file_size for item in files) > 32 * 1024 * 1024
-            ):
-                raise ValueError("Belge açıldığında boyut sınırını aşıyor.")
+            if len(files) > 4000 or sum(item.file_size for item in files) > 32 * 1024 * 1024:
+                raise DocumentTooLargeError("Belge açıldığında boyut sınırını aşıyor.")
     if suffix == ".pdf":
         import fitz
 
         with fitz.open(stream=data, filetype="pdf") as document:
-            return "\n".join((page.get_text() for page in document))
+            return pdf_text(document)
     if suffix == ".docx":
         from docx import Document
         from docx.opc.constants import RELATIONSHIP_TYPE as RT
@@ -115,7 +146,8 @@ def extract_text(path):
         document = Document(io.BytesIO(data))
         parts = [document.element.body]
         parts.extend(
-            rel.target_part.element for rel in document.part.rels.values()
+            rel.target_part.element
+            for rel in document.part.rels.values()
             if not rel.is_external and rel.reltype in (RT.HEADER, RT.FOOTER)
         )
         return "\n".join(
@@ -135,7 +167,7 @@ def extract_text(path):
             )
         )
     if suffix == ".txt":
-        return data.decode("utf-8", errors="replace")
+        return decode_text(data)
     raise ValueError("Unsupported file format")
 
 

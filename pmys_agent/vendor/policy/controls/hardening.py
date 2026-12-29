@@ -13,9 +13,7 @@ def atomic_text(path, value):
     path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
     if path.exists() and path.read_text() == value:
         return
-    with NamedTemporaryFile(
-        "w", encoding="utf-8", dir=path.parent, delete=False
-    ) as target:
+    with NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as target:
         temp = Path(target.name)
         try:
             target.write(value)
@@ -30,16 +28,12 @@ def atomic_text(path, value):
 def apply_kernel(key, desired, allowed):
     if key not in allowed or allowed[key] != desired:
         raise ValueError("Çekirdek ayarı izinli değil.")
-    live = int(
-        subprocess.check_output(["sysctl", "-n", key], text=True, timeout=10).strip()
-    )
+    live = int(subprocess.check_output(["sysctl", "-n", key], text=True, timeout=10).strip())
     if key == "kernel.yama.ptrace_scope" and 1 <= live <= 3:
         desired = live
     if live != desired:
         subprocess.run(["sysctl", "-w", f"{key}={desired}"], check=True, timeout=10)
-    atomic_text(
-        Path("/etc/sysctl.d") / ("99-pmys-" + key + ".conf"), f"{key} = {desired}\n"
-    )
+    atomic_text(Path("/etc/sysctl.d") / ("99-pmys-" + key + ".conf"), f"{key} = {desired}\n")
 
 
 def enable_aslr(username, parameters):
@@ -105,11 +99,7 @@ def faillock(key, default):
         value = int(parameters.get(key, default))
         path = Path("/etc/security/faillock.conf")
         original = path.read_text() if path.exists() else ""
-        lines = [
-            line
-            for line in original.splitlines()
-            if line.partition("=")[0].strip() != key
-        ]
+        lines = [line for line in original.splitlines() if line.partition("=")[0].strip() != key]
         atomic_text(path, "\n".join([*lines, f"{key} = {value}"]) + "\n")
         return True, "Hatalı giriş sınırı güncellendi."
 
@@ -149,9 +139,7 @@ def bluetooth_off(username, parameters):
 def ipv6(enabled):
     def apply(username, parameters):
         value = int(not enabled)
-        keys = {
-            f"net.ipv6.conf.{scope}.disable_ipv6": value for scope in ("all", "default")
-        }
+        keys = {f"net.ipv6.conf.{scope}.disable_ipv6": value for scope in ("all", "default")}
         if not Path("/proc/sys/net/ipv6").exists():
             return (not enabled), "Çekirdek IPv6 desteği etkin değil."
         for key in keys:
@@ -200,9 +188,7 @@ def age_policy(flag, parameter, default, filename, directive):
             ]
             atomic_text(path, "\n".join([*lines, f"{directive}{sep}{amount}"]) + "\n")
         for account in accounts:
-            subprocess.run(
-                ["chage", flag, str(amount), account], check=True, timeout=30
-            )
+            subprocess.run(["chage", flag, str(amount), account], check=True, timeout=30)
         return True, "Yerel hesapların parola süresi güncellendi."
 
     return apply

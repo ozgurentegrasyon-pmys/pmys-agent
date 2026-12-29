@@ -65,21 +65,15 @@ def check_automount_block(username, parameters):
 def apply_autofs_removal_or_masking():
     package_name = "autofs"
     service_name = "autofs.service"
-    logging.info(
-        f"Birincil çözüm deneniyor: '{package_name}' paketi kaldırılacak (purge)..."
-    )
+    logging.info(f"Birincil çözüm deneniyor: '{package_name}' paketi kaldırılacak (purge)...")
     success, output = run_command(["sudo", "apt-get", "purge", "-y", package_name])
     if success:
         return (
             True,
             f"'{package_name}' paketi ve yapılandırma dosyaları başarıyla kaldırıldı.",
         )
-    logging.warning(
-        f"'{package_name}' paketi kaldırılamadı (muhtemelen başka bir pakete bağımlı)."
-    )
-    logging.info(
-        f"İkincil çözüm deneniyor: '{service_name}' servisi durdurulup maskelenecek..."
-    )
+    logging.warning(f"'{package_name}' paketi kaldırılamadı (muhtemelen başka bir pakete bağımlı).")
+    logging.info(f"İkincil çözüm deneniyor: '{service_name}' servisi durdurulup maskelenecek...")
     run_command(["sudo", "systemctl", "stop", service_name])
     success, output = run_command(["sudo", "systemctl", "mask", service_name])
     if success:

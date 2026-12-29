@@ -129,9 +129,7 @@ for family, keys in (
     ("ipv6", {"accept_redirects": 0, "accept_source_route": 0, "accept_ra": 0}),
 ):
     for kind in ("all", "default"):
-        SYSCTLS.update(
-            {f"net.{family}.conf.{kind}.{key}": value for key, value in keys.items()}
-        )
+        SYSCTLS.update({f"net.{family}.conf.{kind}.{key}": value for key, value in keys.items()})
 
 
 def normalized_server_name(value):
@@ -152,6 +150,73 @@ def normalized_server_name(value):
         return value.lower()
 
 
+FILE_LIMITS = {
+    "/etc/passwd": ("root", "644"),
+    "/etc/group": ("root", "644"),
+    "/etc/shadow": ("shadow", "640"),
+    "/etc/gshadow": ("shadow", "640"),
+}
+MOUNT_LIMITS = {
+    "/tmp": ("nodev", "nosuid", "noexec"),
+    "/home": ("nodev", "nosuid"),
+    "/var": ("nodev", "nosuid"),
+}
+
+
+def restricted_parameters(name, values):
+    if name == "enforce_file_permissions":
+        path = values.get("file_path")
+        if isinstance(path, str) and path in FILE_LIMITS:
+            group, limit = FILE_LIMITS[path]
+            expected = dict(file_path=path, owner="root", group=group, permissions=limit)
+            if values == expected:
+                return expected
+        raise ValueError("Yalnızca tanımlı hesap dosyaları ve izin sınırları kullanılabilir.")
+    if name == "check_shared_directory_permissions":
+        if set(values) != {"directory", "owner", "group", "permissions"} or not all(
+            isinstance(v, str) for v in values.values()
+        ):
+            raise ValueError("Paylaşım dizinini, sahibi, grubu ve izinleri belirtin.")
+        path = values["directory"].removesuffix("/")
+        owner = values["owner"]
+        if (
+            not all(
+                re.fullmatch("[a-z_][a-z0-9_.-]{0,31}", v)
+                and v not in {"root", "nobody", "nogroup"}
+                for v in (owner, values["group"])
+            )
+            or not (path.startswith(f"/home/{owner}/") or path == "/srv/paylasim")
+            or len(path) > 512
+            or not all(re.fullmatch(r"[\w-][\w .-]{0,127}", part) for part in path.split("/")[3:])
+            or values["permissions"] not in ("700", "750", "770")
+        ):
+            raise ValueError(
+                "Kullanıcının ev dizininde bir alt klasör veya /srv/paylasim dizinini seçin."
+            )
+        return {**values, "directory": path}
+    if name == "enforce_mount_option":
+        target = values.get("mount_point")
+        if (
+            set(values) != {"mount_point", "mount_option"}
+            or not isinstance(target, str)
+            or values["mount_option"] not in MOUNT_LIMITS.get(target, ())
+        ):
+            raise ValueError("Bağlama noktası veya seçeneği desteklenmiyor.")
+        return dict(values)
+    if name in ("apply_root_umask", "apply_umask"):
+        key = "desired_umask" if name == "apply_root_umask" else "value"
+        mask = values.get(key, "027")
+        if set(values) - {key} or mask not in ("027", "0027", "077", "0077"):
+            raise ValueError("İzin maskesi 027 veya 077 olmalıdır.")
+        return {key: mask}
+    if name == "apply_timesyncd_service":
+        daemon = values.get("preferred_daemon", "systemd-timesyncd")
+        if set(values) - {"preferred_daemon"} or daemon not in ("systemd-timesyncd", "chrony"):
+            raise ValueError("Geçersiz zaman eşitleme hizmeti.")
+        return {"preferred_daemon": daemon}
+    return None
+
+
 def checked(name, username, parameters):
     if username and (
         not isinstance(username, str)
@@ -160,6 +225,9 @@ def checked(name, username, parameters):
         raise ValueError("Geçersiz kullanıcı adı.")
     if not isinstance(parameters, dict):
         raise ValueError("Politika parametreleri nesne olmalıdır.")
+    restricted = restricted_parameters(name, parameters)
+    if restricted is not None:
+        return restricted
     normalized = {}
     for original, value in parameters.items():
         key = {
@@ -177,19 +245,12 @@ def checked(name, username, parameters):
             valid = str(value) in ENUMS[key]
             value = str(value)
         elif key in ("banner_text", "BannerMessage"):
-            valid = (
-                isinstance(value, str)
-                and 0 < len(value) <= 1024
-                and value.isprintable()
-            )
+            valid = isinstance(value, str) and 0 < len(value) <= 1024 and value.isprintable()
         elif key in ("AllowUsers", "AllowGroups", "DenyUsers", "DenyGroups"):
             valid = (
                 isinstance(value, str)
                 and len(value) <= 500
-                and all(
-                    re.fullmatch(r"[a-z_][a-z0-9_.-]{0,31}", part)
-                    for part in value.split(" ")
-                )
+                and all(re.fullmatch(r"[a-z_][a-z0-9_.-]{0,31}", part) for part in value.split(" "))
             )
         elif key == "ciphers":
             valid = (
@@ -200,9 +261,7 @@ def checked(name, username, parameters):
         elif key == "MaxStartups":
             valid = (
                 isinstance(value, str)
-                and re.fullmatch(
-                    r"[1-9][0-9]{0,2}:(?:[1-9][0-9]?|100):[1-9][0-9]{0,2}", value
-                )
+                and re.fullmatch(r"[1-9][0-9]{0,2}:(?:[1-9][0-9]?|100):[1-9][0-9]{0,2}", value)
                 and int(value.split(":")[0]) <= int(value.split(":")[2])
             )
         elif key == "value":
@@ -221,8 +280,7 @@ def checked(name, username, parameters):
                 isinstance(value, list)
                 and 0 < len(value) <= 64
                 and all(
-                    isinstance(v, str)
-                    and re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", v)
+                    isinstance(v, str) and re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", v)
                     for v in value
                 )
             )
@@ -237,11 +295,7 @@ def checked(name, username, parameters):
         elif key in ("package_names", "required", "keys"):
             value = [value] if isinstance(value, str) else value
             choices = (
-                REMOVALS
-                if key == "package_names"
-                else PACKAGES
-                if key == "required"
-                else SYSCTLS
+                REMOVALS if key == "package_names" else PACKAGES if key == "required" else SYSCTLS
             )
             valid = (
                 isinstance(value, list)
@@ -256,11 +310,7 @@ def checked(name, username, parameters):
                 or re.fullmatch(r"[0-9][0-9a-zA-Z.+:~_-]{0,65}", value)
             )
         elif key == "module_name":
-            options = (
-                FILESYSTEM_MODULES
-                if name == "check_module_disabled"
-                else NETWORK_MODULES
-            )
+            options = FILESYSTEM_MODULES if name == "check_module_disabled" else NETWORK_MODULES
             valid = isinstance(value, str) and value in options
         else:
             valid = False

@@ -82,9 +82,7 @@ def auto_lock_screen(username, parameters):
 
 def password_expiration_interval(username, parameters):
     try:
-        if not isinstance(username, str) or not re.fullmatch(
-            r"[a-z_][a-z0-9_-]*[$]?", username
-        ):
+        if not isinstance(username, str) or not re.fullmatch(r"[a-z_][a-z0-9_-]*[$]?", username):
             raise ValueError("Geçersiz kullanıcı adı.")
         import pwd
 

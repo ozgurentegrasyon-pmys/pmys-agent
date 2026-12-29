@@ -55,8 +55,10 @@ def main(model):
         model_path=str(model), n_ctx=64, n_threads=1, n_gpu_layers=0, logits_all=True, verbose=False
     )
     try:
-        engine.eval(engine.tokenize(b"Once upon a time"))
-        assert numpy.isfinite(engine.scores[-1]).all()
+        tokens = engine.tokenize(b"Once upon a time")
+        engine.eval(tokens)
+        assert engine.n_tokens == len(tokens) > 0
+        assert numpy.isfinite(engine.scores[: engine.n_tokens]).all()
         token = engine.sample(temp=0)
         assert 0 <= token < engine.n_vocab()
     finally:
